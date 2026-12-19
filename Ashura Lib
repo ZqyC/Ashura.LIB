@@ -1,4 +1,18 @@
 --!strict
+--[[
+	Ashura.Lib (v3.0) - Single-File Roblox UI Library
+	Drop into ONE LocalScript inside StarterPlayerScripts and press Play.
+	Toggle Key: RightControl
+
+	What's fixed & added in v2.0:
+	- Fixed TopInfoBar slanted right-edge trapezoid with crisp scanline wedge & generous text padding (zero clipping/bleed)
+	- Enlarged & richly detailed procedural Revolver icon with slower, smoother reload animation
+	- Detailed Gothic chrome Crosshair cursor (pure static black outlines + wing crossbars + pulsing center pip)
+	- NEW Theme Background Visuals inside MainWindow (auto-stretches on resize with zero gaps):
+	  None, Snowflakes, Stars, Plasma Lines, Flames, Wave Lines, Damascus,
+	  Katana Girl (Dark) [76543986268012], Katana Girl 2 [17427136216], Katana Girl (White) [7000042250], Rain
+]]
+
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
@@ -16,9 +30,7 @@ local Stats = game:GetService("Stats")
 local LocalPlayer = Players.LocalPlayer
 local PlayerGui = LocalPlayer and LocalPlayer:WaitForChild("PlayerGui")
 
--- ---------------------------------------------------------------------------
 -- Live Theme & Animation State
--- ---------------------------------------------------------------------------
 
 local Theme = {
 	OuterBg       = Color3.fromRGB(10, 10, 13),
@@ -89,9 +101,7 @@ end
 
 local ColorClipboard: Color3? = nil
 
--- ---------------------------------------------------------------------------
 -- Helpers
--- ---------------------------------------------------------------------------
 
 local function resolveFont(weight: Enum.FontWeight, fallback: Enum.Font): Font
 	local ok, res = pcall(function()
@@ -589,9 +599,7 @@ local function createTooltipPopup(screenGui: ScreenGui, waveList: { WaveEntry },
 	}
 end
 
--- ---------------------------------------------------------------------------
 -- Procedural 3D Animated "A*" Logo
--- ---------------------------------------------------------------------------
 
 local function buildAshuraLogo(parent: GuiObject): (Frame, (number) -> ())
 	local logoWrap = create("Frame", { Size = UDim2.fromOffset(22, 18), BackgroundTransparency = 1, LayoutOrder = 0 }, parent)
@@ -636,9 +644,7 @@ local function buildAshuraLogo(parent: GuiObject): (Frame, (number) -> ())
 	end
 end
 
--- ---------------------------------------------------------------------------
 -- Procedural Tab Icons (Precision Crosshair + Sharp Almond Eye)
--- ---------------------------------------------------------------------------
 
 type IconAnimator = (elapsed: number, isActive: boolean) -> ()
 
@@ -907,9 +913,7 @@ local function buildChevron(parent: GuiObject): (Frame, (boolean) -> ())
 	end
 end
 
--- ---------------------------------------------------------------------------
 -- Drag Grid + Pixel-Locked Outline + Following Crosshair
--- ---------------------------------------------------------------------------
 
 local function createDragEffects(screenGui: ScreenGui, particleLayer: Frame)
 	local GRID_STEP = 32
@@ -992,9 +996,7 @@ local function createDragEffects(screenGui: ScreenGui, particleLayer: Frame)
 	}
 end
 
--- ---------------------------------------------------------------------------
 -- Draggable Color Picker Popup (with clickable "settings" tab!)
--- ---------------------------------------------------------------------------
 
 local function createColorPopup(rootGroup: Frame, particleLayer: Frame, waveList: { WaveEntry }, connections: { RBXScriptConnection })
 	-- Fixed bottom-right docked Color Picker next to DetachedTabDock (5px gap, smooth slide + fade!)
@@ -1248,9 +1250,7 @@ local function createColorPopup(rootGroup: Frame, particleLayer: Frame, waveList
 	}
 end
 
--- ---------------------------------------------------------------------------
 -- Detached Top-Left Character Preview (Clean Fade, Free Orbit, Zoom)
--- ---------------------------------------------------------------------------
 
 local function createCharacterPreview(rootGroup: Frame, particleLayer: Frame, waveList: { WaveEntry }, connections: { RBXScriptConnection })
 	local PW, PH = 196, 286
@@ -1458,9 +1458,7 @@ local function createCharacterPreview(rootGroup: Frame, particleLayer: Frame, wa
 	}
 end
 
--- ---------------------------------------------------------------------------
 -- Detached Bottom-Left Graph Preview Window
--- ---------------------------------------------------------------------------
 
 local function createGraphPreviewWindow(rootGroup: Frame, mainShell: Frame, particleLayer: Frame, waveList: { WaveEntry }, connections: { RBXScriptConnection })
 	local PW, PH = 196, 148
@@ -1575,14 +1573,10 @@ local function createGraphPreviewWindow(rootGroup: Frame, mainShell: Frame, part
 	}
 end
 
--- ---------------------------------------------------------------------------
 -- Ashura.Lib Window Constructor
--- ---------------------------------------------------------------------------
 
--- ---------------------------------------------------------------------------
 -- Ashura.Lib Filesystem Config Manager (Ashura.Lib/configs/<name>.cfg)
 -- Safe pcall wrappers: works with executor FS APIs and falls back in Studio.
--- ---------------------------------------------------------------------------
 local AshuraConfig = {
 	Directory = "Ashura.Lib",
 	Folders = { "/fonts", "/configs" },
@@ -1924,14 +1918,10 @@ end
 AshuraConfig.InitFolders()
 pcall(AshuraConfig.LoadTheme, "default")
 
--- ---------------------------------------------------------------------------
 -- Katana Sword Builder (User texture rbxassetid://15571458303)
--- ---------------------------------------------------------------------------
 local function buildGothicSword(parent: GuiObject, ac: Color3): (Frame, (number) -> ())
-	-- Inner ImageLabels are 1060x580 so transparent texture padding gets clipped cleanly,
-	-- leaving the visible katana blade massive (~880px wide) under A+ ASHURA.LIB!
-	local SW_W, SW_H = 1060, 220
-	local IMG_W, IMG_H = 1060, 580
+	local SW_W, SW_H = 1480, 220
+	local IMG_W, IMG_H = 1480, 580
 	local root = create("Frame", {
 		Name = "KatanaSword",
 		Size = UDim2.fromOffset(SW_W, SW_H),
@@ -2005,9 +1995,7 @@ local function buildGothicSword(parent: GuiObject, ac: Color3): (Frame, (number)
 	return root, animSword
 end
 
--- ---------------------------------------------------------------------------
 -- Procedural 3D Extruded Wordmark Builder ("Ashura.Lib" stacked like the A+ logo)
--- ---------------------------------------------------------------------------
 local function build3DWordmark(parent: GuiObject, textStr: string, ac: Color3): (Frame, { Frame }, (number) -> ())
 	local charW = 56
 	local totalW = #textStr * charW + 28
@@ -2098,9 +2086,7 @@ local function build3DWordmark(parent: GuiObject, textStr: string, ac: Color3): 
 	return root, letters, animWord
 end
 
--- ---------------------------------------------------------------------------
 -- Animated Gothic Shard / Spark Particles (NO crows!)
--- ---------------------------------------------------------------------------
 local function spawnIntroBurst(parent: GuiObject, originX: number, originY: number, count: number, ac: Color3, outward: boolean)
 	local palette = { ac, ac:Lerp(Color3.new(1, 1, 1), 0.55), Color3.fromRGB(220, 232, 255), Color3.fromRGB(64, 72, 92) }
 	for i = 1, count do
@@ -2133,17 +2119,13 @@ local function spawnIntroBurst(parent: GuiObject, originX: number, originY: numb
 	end
 end
 
--- ---------------------------------------------------------------------------
 -- Startup Sequence v5.3:
 --   Shared Lighting BlurEffect -> Login (IIV/123) -> Sleek Loading Bar
 --   -> Square Loader Dashboard (real configs) -> MASSIVE Intro (NO circle,
 --      huge A+ slides left, 3D extruded Ashura.Lib, detailed Gothic Sword,
 --      shard particles, zero audio) -> Main GUI
--- ---------------------------------------------------------------------------
--- ---------------------------------------------------------------------------
 -- Vector Calligraphy Script "A" + Sharp 4-Point Sparkle Star Emblem
 -- Drawn with tapered cubic Bezier strokes (matches user's logo artwork)
--- ---------------------------------------------------------------------------
 local function buildScriptALogo(parent: GuiObject, px: number?, col: Color3?): (Frame, (number) -> ())
 	local sz = px or 28
 	local baseCol = col or Color3.fromRGB(246, 248, 255)
@@ -2458,11 +2440,9 @@ local function runAshuraStartup(ctx: any)
 	local runLoaderDashboard: () -> ()
 	local runQuickLoading: () -> ()
 
-	-- -----------------------------------------------------------------------
 	-- STAGE 4: MASSIVE Cinematic Intro (NO circle! NO audio! NO spinning!)
 	-- Huge A+ pops & bursts shards -> slides left -> 3D extruded Ashura.Lib
 	-- + Detailed Emo/Gothic Broadsword draws underneath!
-	-- -----------------------------------------------------------------------
 	runIntro = function()
 		if skipIntro then
 			finishStartup()
@@ -2519,7 +2499,7 @@ local function runAshuraStartup(ctx: any)
 				Name = "SwordRevealClip",
 				Size = UDim2.fromOffset(0, 220),
 				AnchorPoint = Vector2.new(0, 0.5),
-				Position = UDim2.new(0.5, -640, 0.43, 108),
+				Position = UDim2.new(0.5, -740, 0.43, 108),
 				Rotation = -5,
 				BackgroundTransparency = 1,
 				BorderSizePixel = 0,
@@ -2586,7 +2566,7 @@ local function runAshuraStartup(ctx: any)
 				if IntroConfig.ShowKatana and swordClip.Parent then
 					swordClip.Visible = true
 					TweenService:Create(swordClip, TweenInfo.new(0.52, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
-						Size = UDim2.fromOffset(1280, 220),
+						Size = UDim2.fromOffset(1480, 220),
 						Rotation = 0,
 					}):Play()
 					TweenService:Create(swordRoot, TweenInfo.new(0.52, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
@@ -2625,7 +2605,7 @@ local function runAshuraStartup(ctx: any)
 			end
 			TweenService:Create(swordClip, TweenInfo.new(0.68, Enum.EasingStyle.Quart, Enum.EasingDirection.In), {
 				Size = UDim2.fromOffset(0, 220),
-				Position = UDim2.new(0.5, 640, 0.43, 108),
+				Position = UDim2.new(0.5, 740, 0.43, 108),
 			}):Play()
 			-- Wait for wordmark & sword to vanish, then glide A back to center!
 			task.wait(0.78 / spd)
@@ -2653,10 +2633,8 @@ local function runAshuraStartup(ctx: any)
 		end)
 	end
 
-	-- -----------------------------------------------------------------------
 	-- STAGE 3: Square Loader Dashboard (NO Loader tab, crisp obsidian cards,
 	-- animated wave borders, real Config dropdown from Ashura.Lib/configs/)
-	-- -----------------------------------------------------------------------
 	runLoaderDashboard = function()
 		if skipLoader then
 			runIntro()
@@ -3220,9 +3198,7 @@ local function runAshuraStartup(ctx: any)
 		end)
 	end
 
-	-- -----------------------------------------------------------------------
 	-- STAGE 2: Sleek Minimal Loading Card (clean dark glass, sharp shadow)
-	-- -----------------------------------------------------------------------
 	runQuickLoading = function()
 		if skipQuick then
 			runLoaderDashboard()
@@ -3367,9 +3343,7 @@ local function runAshuraStartup(ctx: any)
 		end)
 	end
 
-	-- -----------------------------------------------------------------------
 	-- STAGE 1: Login Menu (blurred background + crisp obsidian + wave border)
-	-- -----------------------------------------------------------------------
 	local function runLogin()
 		if skipLogin then
 			runQuickLoading()
@@ -3592,9 +3566,7 @@ local function runAshuraStartup(ctx: any)
 	task.defer(runLogin)
 end
 
--- ---------------------------------------------------------------------------
 -- Live Global Console Log Buffer (redirects prints, warns, errors, notifications)
--- ---------------------------------------------------------------------------
 local LogService = game:GetService("LogService")
 local AshuraLogBuffer: { { ts: string, kind: string, text: string } } = {}
 local AshuraLogListeners: { () -> () } = {}
@@ -3645,9 +3617,7 @@ pcall(function()
 	end)
 end)
 
--- ---------------------------------------------------------------------------
 -- Notification System (Short & Long auto-wrapping stacked toasts)
--- ---------------------------------------------------------------------------
 local AshuraNotify = {
 	Host = nil :: Frame?,
 	MaxToasts = 7,
@@ -3794,11 +3764,9 @@ function AshuraNotify.Show(screenGui: ScreenGui, title: string, body: string?, d
 	TweenService:Create(accentBar, TweenInfo.new(0.22), { BackgroundTransparency = 0 }):Play()
 end
 
--- ---------------------------------------------------------------------------
 -- Standalone Square Console Window (v6.1: 420x420, PlayerList hover sheen,
 -- fade in/out + transition FX crows/particles, Control-key close support)
 -- Extracted into its own function to keep CreateWindow well under 200 registers!
--- ---------------------------------------------------------------------------
 local function buildAshuraConsole(ctx: any): (boolean, boolean?) -> ()
 	local CW, CH = 420, 420
 	local csShadow = create("Frame", {
@@ -4195,10 +4163,8 @@ local function buildAshuraConsole(ctx: any): (boolean, boolean?) -> ()
 	return setVisible
 end
 
--- ---------------------------------------------------------------------------
 -- v8.0 Global Subsystems: Cursor Style, Persistent Player Flags,
 -- Menu Appearances (Blur/Snow/Rain), and Duplicate Session Warning Modal
--- ---------------------------------------------------------------------------
 local CursorConfig = {
 	Style = "Cross",        -- "Cross", "Default", "Dot", "Ring"
 	AnimMode = "Static",    -- "Static", "Wave", "Rainbow", "Pulse"
@@ -4287,23 +4253,39 @@ function AshuraAppearances.EnsureLayer(sg: ScreenGui)
 	return l
 end
 function AshuraAppearances.SyncBlur(visible: boolean)
-	local want = AshuraAppearances.BlurEnabled and visible
+	AshuraAppearances.BlurToken = (AshuraAppearances.BlurToken or 0) + 1
+	local tk = AshuraAppearances.BlurToken
+	AshuraAppearances.LastVisible = (visible == true)
+	if AshuraAppearances.BlurTween then
+		pcall(function() AshuraAppearances.BlurTween:Cancel() end)
+		AshuraAppearances.BlurTween = nil
+	end
+	local want = AshuraAppearances.BlurEnabled and AshuraAppearances.LastVisible
 	if want then
 		if not AshuraAppearances.BlurObj or not AshuraAppearances.BlurObj.Parent then
 			local b = Instance.new("BlurEffect")
 			b.Name = "AshuraMenuBlur"
+			b.Enabled = true
 			b.Size = 0
 			b.Parent = Lighting
 			AshuraAppearances.BlurObj = b
+		else
+			AshuraAppearances.BlurObj.Enabled = true
 		end
-		TweenService:Create(AshuraAppearances.BlurObj, TweenInfo.new(0.28, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), { Size = 16 }):Play()
+		local tw = TweenService:Create(AshuraAppearances.BlurObj, TweenInfo.new(0.28, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), { Size = 16 })
+		AshuraAppearances.BlurTween = tw
+		tw:Play()
 	else
 		if AshuraAppearances.BlurObj and AshuraAppearances.BlurObj.Parent then
 			local b = AshuraAppearances.BlurObj
 			local tw = TweenService:Create(b, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Size = 0 })
+			AshuraAppearances.BlurTween = tw
 			tw:Play()
 			tw.Completed:Connect(function()
-				if not (AshuraAppearances.BlurEnabled and visible) and b.Parent then b:Destroy() end
+				if AshuraAppearances.BlurToken == tk and not (AshuraAppearances.BlurEnabled and AshuraAppearances.LastVisible) and b.Parent then
+					b:Destroy()
+					if AshuraAppearances.BlurObj == b then AshuraAppearances.BlurObj = nil end
+				end
 			end)
 		end
 	end
@@ -4364,7 +4346,6 @@ local function checkAshuraDuplicateSession(): boolean
 	local prev = env._AshuraActiveSession
 	if not prev or prev.Destroyed then return true end
 
-	-- Play error audio (full length)
 	task.spawn(function()
 		pcall(function()
 			local snd = Instance.new("Sound")
@@ -4373,45 +4354,88 @@ local function checkAshuraDuplicateSession(): boolean
 			snd.Parent = SoundService
 			snd:Play()
 			snd.Ended:Connect(function() pcall(function() snd:Destroy() end) end)
-			task.delay(8, function() if snd.Parent then pcall(function() snd:Destroy() end) end end)
+			task.delay(10, function() if snd.Parent then pcall(function() snd:Destroy() end) end end)
 		end)
 	end)
 
 	local parentGui = (gethui and gethui()) or game:GetService("CoreGui") or LocalPlayer:WaitForChild("PlayerGui")
-	local mGui = create("ScreenGui", { Name = "AshuraDupWarning", ResetOnSpawn = false, DisplayOrder = 999, IgnoreGuiInset = true }, parentGui)
+	local mGui = create("ScreenGui", { Name = "AshuraDupWarning", ResetOnSpawn = false, DisplayOrder = 1000, IgnoreGuiInset = true, ZIndexBehavior = Enum.ZIndexBehavior.Sibling }, parentGui)
 	local blur = Instance.new("BlurEffect")
 	blur.Name = "AshuraDupBlur"
+	blur.Enabled = true
 	blur.Size = 0
 	blur.Parent = Lighting
 	TweenService:Create(blur, TweenInfo.new(0.28, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), { Size = 20 }):Play()
 
-	local sh = create("Frame", { Size = UDim2.fromOffset(390, 152), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), BackgroundTransparency = 1, BorderSizePixel = 0 }, mGui)
-	addDropShadow(sh, 14, 0.72)
-	local card = create("CanvasGroup", { Size = UDim2.fromOffset(390, 152), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), BackgroundColor3 = Theme.OuterBg, BorderSizePixel = 0, GroupTransparency = 1 }, mGui)
-	sharpStroke(card, Color3.fromRGB(226, 108, 108), 1, 0.1)
-	create("Frame", { Size = UDim2.new(1, 0, 0, 2), BackgroundColor3 = Color3.fromRGB(226, 108, 108), BorderSizePixel = 0 }, card)
-	TweenService:Create(card, TweenInfo.new(0.26, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), { GroupTransparency = 0 }):Play()
+	local backdrop = create("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 1 }, mGui)
+	TweenService:Create(backdrop, TweenInfo.new(0.28, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), { BackgroundTransparency = 0.45 }):Play()
 
-	create("TextLabel", { Size = UDim2.new(1, -28, 0, 22), Position = UDim2.fromOffset(14, 14), BackgroundTransparency = 1, Text = "Warning: Session Already Running", TextColor3 = Color3.fromRGB(240, 120, 120), FontFace = FONT_BOLD, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left }, card)
-	create("TextLabel", { Size = UDim2.new(1, -28, 0, 38), Position = UDim2.fromOffset(14, 42), BackgroundTransparency = 1, Text = "Are you sure you want to run Ashura.Lib again? Choose an action below.", TextColor3 = Theme.TextMuted, FontFace = FONT_REG, TextSize = 11, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left }, card)
+	local MODAL_W, MODAL_H = 420, 174
+	local sh = create("Frame", { Size = UDim2.fromOffset(MODAL_W, MODAL_H), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 2 }, mGui)
+	addDropShadow(sh, 18, 0.78)
+	fadeShadowHost(sh, 1, 0.001)
 
-	local row = create("Frame", { Size = UDim2.new(1, -28, 0, 30), Position = UDim2.fromOffset(14, 102), BackgroundTransparency = 1 }, card)
-	create("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, row)
+	local modalWave: { any } = {}
+	local card = create("CanvasGroup", { Size = UDim2.fromOffset(MODAL_W, MODAL_H), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), BackgroundColor3 = Theme.OuterBg, BorderSizePixel = 0, GroupTransparency = 1, ZIndex = 3 }, mGui)
+	attachWaveBorder(card, modalWave, "ShellBorder", 1, 1)
+	for _, c in ipairs({
+		{ p = UDim2.fromOffset(0, 0), a = Vector2.new(0, 0) },
+		{ p = UDim2.fromScale(1, 0), a = Vector2.new(1, 0) },
+		{ p = UDim2.fromScale(0, 1), a = Vector2.new(0, 1) },
+		{ p = UDim2.fromScale(1, 1), a = Vector2.new(1, 1) },
+	}) do
+		create("Frame", { Size = UDim2.fromOffset(12, 1.5), AnchorPoint = c.a, Position = c.p, BackgroundColor3 = Theme.Accent, BorderSizePixel = 0, ZIndex = 10 }, card)
+		create("Frame", { Size = UDim2.fromOffset(1.5, 12), AnchorPoint = c.a, Position = c.p, BackgroundColor3 = Theme.Accent, BorderSizePixel = 0, ZIndex = 10 }, card)
+	end
+	create("Frame", { Size = UDim2.new(1, 0, 0, 2), BackgroundColor3 = Theme.Accent, BorderSizePixel = 0, ZIndex = 5 }, card)
+
+	local hdr = create("Frame", { Size = UDim2.new(1, -28, 0, 34), Position = UDim2.fromOffset(14, 14), BackgroundTransparency = 1, ZIndex = 5 }, card)
+	local logoHolder = create("Frame", { Size = UDim2.fromOffset(26, 26), AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0, 0.5), BackgroundTransparency = 1, ZIndex = 6 }, hdr)
+	buildScriptALogo(logoHolder, 26, Theme.Accent)
+	create("TextLabel", { Size = UDim2.new(1, -36, 0, 20), Position = UDim2.fromOffset(36, 1), BackgroundTransparency = 1, Text = "Session Already Running", TextColor3 = Theme.Text, FontFace = FONT_BOLD, TextSize = 14, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 6 }, hdr)
+	create("TextLabel", { Size = UDim2.new(1, -36, 0, 14), Position = UDim2.fromOffset(36, 19), BackgroundTransparency = 1, Text = "Ashura.Lib Warning", TextColor3 = Color3.fromRGB(230, 112, 118), FontFace = FONT_REG, TextSize = 10, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 6 }, hdr)
+
+	create("Frame", { Size = UDim2.new(1, -28, 0, 1), Position = UDim2.fromOffset(14, 56), BackgroundColor3 = Theme.Divider, BorderSizePixel = 0, ZIndex = 5 }, card)
+	create("TextLabel", { Size = UDim2.new(1, -28, 0, 42), Position = UDim2.fromOffset(14, 66), BackgroundTransparency = 1, Text = "Are you sure you want to run Ashura.Lib again while an active session is already open? Choose how to proceed:", TextColor3 = Theme.TextMuted, FontFace = FONT_REG, TextSize = 11, LineHeight = 1.25, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, ZIndex = 5 }, card)
+
+	local row = create("Frame", { Size = UDim2.new(1, -28, 0, 32), Position = UDim2.fromOffset(14, 124), BackgroundTransparency = 1, ZIndex = 5 }, card)
+	create("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }, row)
+
+	local waveStart = os.clock()
+	local waveConn = RunService.RenderStepped:Connect(function()
+		local t = os.clock() - waveStart
+		for _, w in ipairs(modalWave) do
+			if w.grad and w.grad.Parent then
+				w.grad.Offset = Vector2.new(math.sin(t * 1.4) * 0.65, 0)
+			end
+		end
+	end)
 
 	local choice: string? = nil
 	local function mkBtn(label: string, ord: number, col: Color3, val: string)
-		local b = create("TextButton", { Size = UDim2.new(0.333, -4, 1, 0), BackgroundColor3 = Theme.ControlBg, BorderSizePixel = 0, Text = label, TextColor3 = col, FontFace = FONT_BOLD, TextSize = 10, AutoButtonColor = false, LayoutOrder = ord }, row)
-		sharpStroke(b, Theme.ControlBorder, 1, 0)
+		local b = create("TextButton", { Size = UDim2.new(0.333, -6, 1, 0), BackgroundColor3 = Theme.ControlBg, BorderSizePixel = 0, Text = label, TextColor3 = col, FontFace = FONT_BOLD, TextSize = 10, AutoButtonColor = false, LayoutOrder = ord, ZIndex = 6 }, row)
+		local bst = sharpStroke(b, Theme.ControlBorder, 1, 0)
 		attachHoverSheen(b)
-		b.MouseButton1Click:Connect(function() choice = val end)
+		b.MouseEnter:Connect(function() animTween(bst, { Color = col }, 0.14) end)
+		b.MouseLeave:Connect(function() animTween(bst, { Color = Theme.ControlBorder }, 0.18) end)
+		b.MouseButton1Click:Connect(function() playClickSound(); choice = val end)
 	end
-	mkBtn("Close Last Session", 1, Color3.fromRGB(226, 108, 108), "close")
+	mkBtn("Close Last Session", 1, Color3.fromRGB(234, 114, 118), "close")
 	mkBtn("Override New", 2, Theme.AccentSoft, "override")
 	mkBtn("Cancel", 3, Theme.TextMuted, "cancel")
 
+	card.Position = UDim2.new(0.5, 0, 0.5, 10)
+	sh.Position = UDim2.new(0.5, 0, 0.5, 10)
+	TweenService:Create(card, TweenInfo.new(0.28, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), { GroupTransparency = 0, Position = UDim2.fromScale(0.5, 0.5) }):Play()
+	TweenService:Create(sh, TweenInfo.new(0.28, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), { Position = UDim2.fromScale(0.5, 0.5) }):Play()
+	fadeShadowHost(sh, 0, 0.28)
+
 	repeat task.wait(0.05) until choice ~= nil
+	waveConn:Disconnect()
 	TweenService:Create(blur, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Size = 0 }):Play()
-	local fout = TweenService:Create(card, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { GroupTransparency = 1 })
+	TweenService:Create(backdrop, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { BackgroundTransparency = 1 }):Play()
+	fadeShadowHost(sh, 1, 0.22)
+	local fout = TweenService:Create(card, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { GroupTransparency = 1, Position = UDim2.new(0.5, 0, 0.5, 8) })
 	fout:Play(); fout.Completed:Wait()
 	pcall(function() blur:Destroy() end)
 	pcall(function() mGui:Destroy() end)
@@ -4428,11 +4452,9 @@ local function checkAshuraDuplicateSession(): boolean
 	return false
 end
 
--- ---------------------------------------------------------------------------
 -- Built-in Full Settings Tab (auto-populated whenever a "Settings" tab is created)
 -- Includes: Session Info, Configuration, Menu, Background Visuals, Theming,
 -- Theme Config, Intro Customization & Replay, and UI Settings.
--- ---------------------------------------------------------------------------
 local function populateAshuraSettings(SettingsTab: any, Window: any)
 	-- Top-left Settings: Multi-Select Session Info List -> live Detached Top Bar!
 	local SessionSec = SettingsTab:AddSection("Session Info", "Left")
@@ -4692,13 +4714,13 @@ local function populateAshuraSettings(SettingsTab: any, Window: any)
 	UISec:AddButton({ Text = "Change Menu Open Keybind", Tooltip = "Click, then press any keyboard key to change the menu hide/show keybind.", Callback = function()
 		if menuBindListen then return end
 		menuBindListen = true
-		print("[Ashura.Lib] Press any key to set Menu Open Keybind...")
+		if Window._screenGui then AshuraNotify.Show(Window._screenGui, "Keybind", "Press any key to set Menu Open Keybind...", 4) end
 		mbConn = UserInputService.InputBegan:Connect(function(inp, _)
 			if inp.UserInputType == Enum.UserInputType.Keyboard and inp.KeyCode ~= Enum.KeyCode.Unknown then
 				Window.SetToggleKey(inp.KeyCode)
 				menuBindListen = false
 				if mbConn then mbConn:Disconnect(); mbConn = nil end
-				print("[Ashura.Lib] Menu Open Keybind set to: " .. inp.KeyCode.Name)
+				if Window._screenGui then AshuraNotify.Show(Window._screenGui, "Keybind Updated", "Menu Open Keybind set to " .. inp.KeyCode.Name, 3) end
 			end
 		end)
 	end })
@@ -4735,8 +4757,7 @@ local Library = {}
 
 function Library.CreateWindow(options: { Title: string?, Build: string?, Size: Vector2?, ToggleKey: Enum.KeyCode?, Startup: any? })
 	if not checkAshuraDuplicateSession() then
-		local dummy: any = { Destroy = function() end, AddTab = function() return {} end, AddSettingsTab = function() return {} end }
-		return dummy
+		return nil
 	end
 	local opts = options or {}
 	local titleText = opts.Title or "Ashura.Lib"
@@ -4985,39 +5006,50 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 	local dragFX = createDragEffects(screenGui, particleLayer)
 	local tooltipPopup = createTooltipPopup(screenGui, waveList, connections)
 
-	-- True Gothic Latin Crosshair (flared pointed finials, single seamless pure BLACK silhouette, soft shadow!)
-	local cursorRoot = create("Frame", { Name = "AshuraCursor", Size = UDim2.fromOffset(26, 28), AnchorPoint = Vector2.new(0, 0), BackgroundTransparency = 1, Visible = true, ZIndex = 999 }, screenGui)
+	local cursorGui = create("ScreenGui", { Name = "AshuraCursorGui", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 1050, ZIndexBehavior = Enum.ZIndexBehavior.Global }, PlayerGui)
+	local cursorRoot = create("Frame", { Name = "AshuraCursor", Size = UDim2.fromOffset(26, 28), AnchorPoint = Vector2.new(0, 0), BackgroundTransparency = 1, Visible = true, ZIndex = 1000 }, cursorGui)
+	local crossShape = create("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = true, ZIndex = 1000 }, cursorRoot)
+	local dotShape = create("Frame", { Size = UDim2.fromOffset(12, 12), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(0, 0), BackgroundTransparency = 1, Visible = false, ZIndex = 1000 }, cursorRoot)
+	local ringShape = create("Frame", { Size = UDim2.fromOffset(22, 22), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(0, 0), BackgroundTransparency = 1, Visible = false, ZIndex = 1000 }, cursorRoot)
 
 	local function addCrossLayer(ox: number, oy: number, pad: number, col: Color3, transp: number, z: number)
-		-- Tall Latin vertical shaft
-		create("Frame", { Size = UDim2.fromOffset(2.4 + pad * 2, 22 + pad * 2), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(ox, oy + 1), BackgroundColor3 = col, BackgroundTransparency = transp, BorderSizePixel = 0, ZIndex = z }, cursorRoot)
-		-- Upper-third horizontal crossbar
-		create("Frame", { Size = UDim2.fromOffset(16 + pad * 2, 2.4 + pad * 2), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(ox, oy - 3), BackgroundColor3 = col, BackgroundTransparency = transp, BorderSizePixel = 0, ZIndex = z }, cursorRoot)
-		-- Flared gothic diamond finials merged seamlessly at all 4 arm tips
+		create("Frame", { Size = UDim2.fromOffset(2.4 + pad * 2, 22 + pad * 2), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(ox, oy + 1), BackgroundColor3 = col, BackgroundTransparency = transp, BorderSizePixel = 0, ZIndex = z }, crossShape)
+		create("Frame", { Size = UDim2.fromOffset(16 + pad * 2, 2.4 + pad * 2), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(ox, oy - 3), BackgroundColor3 = col, BackgroundTransparency = transp, BorderSizePixel = 0, ZIndex = z }, crossShape)
 		local dsz = 4.2 + pad * 1.4
-		create("Frame", { Size = UDim2.fromOffset(dsz, dsz), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(ox, oy - 10), Rotation = 45, BackgroundColor3 = col, BackgroundTransparency = transp, BorderSizePixel = 0, ZIndex = z }, cursorRoot)
-		create("Frame", { Size = UDim2.fromOffset(dsz, dsz), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(ox, oy + 12), Rotation = 45, BackgroundColor3 = col, BackgroundTransparency = transp, BorderSizePixel = 0, ZIndex = z }, cursorRoot)
-		create("Frame", { Size = UDim2.fromOffset(dsz * 0.92, dsz * 0.92), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(ox - 8, oy - 3), Rotation = 45, BackgroundColor3 = col, BackgroundTransparency = transp, BorderSizePixel = 0, ZIndex = z }, cursorRoot)
-		create("Frame", { Size = UDim2.fromOffset(dsz * 0.92, dsz * 0.92), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(ox + 8, oy - 3), Rotation = 45, BackgroundColor3 = col, BackgroundTransparency = transp, BorderSizePixel = 0, ZIndex = z }, cursorRoot)
+		create("Frame", { Size = UDim2.fromOffset(dsz, dsz), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(ox, oy - 10), Rotation = 45, BackgroundColor3 = col, BackgroundTransparency = transp, BorderSizePixel = 0, ZIndex = z }, crossShape)
+		create("Frame", { Size = UDim2.fromOffset(dsz, dsz), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(ox, oy + 12), Rotation = 45, BackgroundColor3 = col, BackgroundTransparency = transp, BorderSizePixel = 0, ZIndex = z }, crossShape)
+		create("Frame", { Size = UDim2.fromOffset(dsz * 0.92, dsz * 0.92), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(ox - 8, oy - 3), Rotation = 45, BackgroundColor3 = col, BackgroundTransparency = transp, BorderSizePixel = 0, ZIndex = z }, crossShape)
+		create("Frame", { Size = UDim2.fromOffset(dsz * 0.92, dsz * 0.92), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(ox + 8, oy - 3), Rotation = 45, BackgroundColor3 = col, BackgroundTransparency = transp, BorderSizePixel = 0, ZIndex = z }, crossShape)
 	end
 
-	-- Soft outer shadow silhouette
 	addCrossLayer(0, 0, 2.2, Color3.new(0, 0, 0), 0.72, 998)
-	-- Pure static BLACK unified outer border
 	addCrossLayer(0, 0, 1.0, Color3.new(0, 0, 0), 0, 1000)
-	-- Seamless chrome white inner Gothic cross
 	local gChrome = Color3.fromRGB(246, 249, 255)
-	local armV = create("Frame", { Size = UDim2.fromOffset(2.4, 22), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(0, 1), BackgroundColor3 = gChrome, BorderSizePixel = 0, ZIndex = 1001 }, cursorRoot)
-	create("UIGradient", { Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.fromRGB(168, 180, 204)), ColorSequenceKeypoint.new(0.5, Color3.new(1, 1, 1)), ColorSequenceKeypoint.new(1, Color3.fromRGB(142, 156, 182)) }), Rotation = 90 }, armV)
-	local armH = create("Frame", { Size = UDim2.fromOffset(16, 2.4), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(0, -3), BackgroundColor3 = gChrome, BorderSizePixel = 0, ZIndex = 1001 }, cursorRoot)
-	create("UIGradient", { Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.fromRGB(168, 180, 204)), ColorSequenceKeypoint.new(0.5, Color3.new(1, 1, 1)), ColorSequenceKeypoint.new(1, Color3.fromRGB(142, 156, 182)) }), Rotation = 0 }, armH)
-	create("Frame", { Size = UDim2.fromOffset(4.2, 4.2), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(0, -10), Rotation = 45, BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, ZIndex = 1001 }, cursorRoot)
-	create("Frame", { Size = UDim2.fromOffset(4.2, 4.2), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(0, 12), Rotation = 45, BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, ZIndex = 1001 }, cursorRoot)
-	create("Frame", { Size = UDim2.fromOffset(3.8, 3.8), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(-8, -3), Rotation = 45, BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, ZIndex = 1001 }, cursorRoot)
-	create("Frame", { Size = UDim2.fromOffset(3.8, 3.8), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(8, -3), Rotation = 45, BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, ZIndex = 1001 }, cursorRoot)
+	local armV = create("Frame", { Size = UDim2.fromOffset(2.4, 22), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(0, 1), BackgroundColor3 = gChrome, BorderSizePixel = 0, ZIndex = 1001 }, crossShape)
+	local armVGrad = create("UIGradient", { Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.fromRGB(168, 180, 204)), ColorSequenceKeypoint.new(0.5, Color3.new(1, 1, 1)), ColorSequenceKeypoint.new(1, Color3.fromRGB(142, 156, 182)) }), Rotation = 90 }, armV)
+	local armH = create("Frame", { Size = UDim2.fromOffset(16, 2.4), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(0, -3), BackgroundColor3 = gChrome, BorderSizePixel = 0, ZIndex = 1001 }, crossShape)
+	local armHGrad = create("UIGradient", { Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.fromRGB(168, 180, 204)), ColorSequenceKeypoint.new(0.5, Color3.new(1, 1, 1)), ColorSequenceKeypoint.new(1, Color3.fromRGB(142, 156, 182)) }), Rotation = 0 }, armH)
+	local crossFinials = {
+		create("Frame", { Size = UDim2.fromOffset(4.2, 4.2), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(0, -10), Rotation = 45, BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, ZIndex = 1001 }, crossShape),
+		create("Frame", { Size = UDim2.fromOffset(4.2, 4.2), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(0, 12), Rotation = 45, BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, ZIndex = 1001 }, crossShape),
+		create("Frame", { Size = UDim2.fromOffset(3.8, 3.8), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(-8, -3), Rotation = 45, BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, ZIndex = 1001 }, crossShape),
+		create("Frame", { Size = UDim2.fromOffset(3.8, 3.8), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(8, -3), Rotation = 45, BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, ZIndex = 1001 }, crossShape),
+	}
+	local centerPip = create("Frame", { Size = UDim2.fromOffset(2.2, 2.2), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(0, -3), Rotation = 45, BackgroundColor3 = Theme.Accent, BorderSizePixel = 0, ZIndex = 1002 }, crossShape)
 
-	-- Tiny pulsing accent jewel at intersection
-	local centerPip = create("Frame", { Size = UDim2.fromOffset(2.2, 2.2), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(0, -3), Rotation = 45, BackgroundColor3 = Theme.Accent, BorderSizePixel = 0, ZIndex = 1002 }, cursorRoot)
+	local dotOutline = create("Frame", { Size = UDim2.fromOffset(10, 10), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), BackgroundColor3 = Color3.new(0, 0, 0), BorderSizePixel = 0, ZIndex = 1000 }, dotShape)
+	create("UICorner", { CornerRadius = UDim.new(1, 0) }, dotOutline)
+	local dotFill = create("Frame", { Size = UDim2.fromOffset(6, 6), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), BackgroundColor3 = gChrome, BorderSizePixel = 0, ZIndex = 1001 }, dotShape)
+	create("UICorner", { CornerRadius = UDim.new(1, 0) }, dotFill)
+
+	local ringOuter = create("Frame", { Size = UDim2.fromOffset(20, 20), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 1000 }, ringShape)
+	create("UICorner", { CornerRadius = UDim.new(1, 0) }, ringOuter)
+	create("UIStroke", { Color = Color3.new(0, 0, 0), Thickness = 3.2, Transparency = 0.25 }, ringOuter)
+	local ringInner = create("Frame", { Size = UDim2.fromOffset(20, 20), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 1001 }, ringShape)
+	create("UICorner", { CornerRadius = UDim.new(1, 0) }, ringInner)
+	local ringStroke = create("UIStroke", { Color = gChrome, Thickness = 1.6, Transparency = 0 }, ringInner)
+	local ringDot = create("Frame", { Size = UDim2.fromOffset(3, 3), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), BackgroundColor3 = Theme.Accent, BorderSizePixel = 0, ZIndex = 1002 }, ringShape)
+	create("UICorner", { CornerRadius = UDim.new(1, 0) }, ringDot)
 
 	local cTag = create("TextLabel", { Size = UDim2.fromOffset(70, 12), Position = UDim2.fromOffset(11, 8), BackgroundTransparency = 1, Text = "Ashura.Lib", TextColor3 = Color3.new(1, 1, 1), TextStrokeColor3 = Color3.new(0, 0, 0), TextStrokeTransparency = 0.2, FontFace = FONT_BOLD, TextSize = 9, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 1000 }, cursorRoot)
 	local cTagGrad = create("UIGradient", { Color = waveSequence(Theme.Accent, Theme.AccentSoft, Color3.new(1, 1, 1), 1.3), Rotation = 0 }, cTag)
@@ -5088,25 +5120,35 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 		end
 	end
 
+	local lastCursorStyle = ""
 	local function syncCursor(guiOpen: boolean, instant: boolean?)
-		local useCustom = guiOpen and AnimConfig.CustomCursor
+		local style = CursorConfig.Style or "Cross"
+		local useCustom = guiOpen and AnimConfig.CustomCursor and style ~= "Default"
+		local styleChanged = (style ~= lastCursorStyle)
+		lastCursorStyle = style
+		crossShape.Visible = (style == "Cross")
+		dotShape.Visible = (style == "Dot")
+		ringShape.Visible = (style == "Ring")
+		cTag.Visible = (style ~= "Default")
+		if styleChanged then cursorAlphaSnap = nil end
 		cursorToken += 1
 		local tk = cursorToken
 		pcall(function() UserInputService.MouseIconEnabled = not useCustom end)
-		local dur = (instant or AnimConfig.TransitionStyle == "None") and 0.01 or 0.22
+		local dur = (instant or AnimConfig.TransitionStyle == "None") and 0.01 or 0.18
 		if useCustom then
-			if not cursorAlphaSnap then cursorAlphaSnap = captureAlphaMap(cursorRoot) end
 			cursorRoot.Visible = true
-			if dur <= 0.02 then
-				for _, e in ipairs(cursorAlphaSnap) do if e.inst.Parent then (e.inst :: any)[e.prop] = e.val end end
+			if dur <= 0.02 or styleChanged then
+				cursorAlphaSnap = captureAlphaMap(cursorRoot)
+				for _, e in ipairs(cursorAlphaSnap) do if e.inst.Parent then pcall(function() (e.inst :: any)[e.prop] = e.val end) end end
 			else
+				if not cursorAlphaSnap then cursorAlphaSnap = captureAlphaMap(cursorRoot) end
 				fadeSnapshot(cursorAlphaSnap, false, dur)
 			end
 		else
-			if not cursorAlphaSnap then cursorAlphaSnap = captureAlphaMap(cursorRoot) end
 			if dur <= 0.02 then
 				cursorRoot.Visible = false
 			else
+				if not cursorAlphaSnap then cursorAlphaSnap = captureAlphaMap(cursorRoot) end
 				fadeSnapshot(cursorAlphaSnap, true, dur)
 				task.delay(dur + 0.02, function() if cursorToken == tk then cursorRoot.Visible = false end end)
 			end
@@ -5288,9 +5330,7 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 	end
 
 
-	-- ---------------------------------------------------------------------------
 	-- Animated Theme Background Visuals Engine (auto-stretches on resize!)
-	-- ---------------------------------------------------------------------------
 	local BG_OPTIONS = {
 		"None",
 		"Snowflakes",
@@ -5795,9 +5835,40 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 			local ml = UserInputService:GetMouseLocation()
 			cursorRoot.Position = UDim2.fromOffset(ml.X, ml.Y)
 			local pulse = math.sin(elapsed * 4.0) * 0.5 + 0.5
+			local mode = CursorConfig.AnimMode or "Static"
+			local baseCol = CursorConfig.CustomColor or Color3.fromRGB(246, 249, 255)
+			local liveCol = baseCol
+			local useGrad = (mode == "Static" and CursorConfig.CustomColor == nil)
+			if mode == "Wave" then
+				liveCol = baseCol:Lerp(Theme.Accent, math.sin(elapsed * 3.6) * 0.5 + 0.5)
+			elseif mode == "Rainbow" then
+				liveCol = Color3.fromHSV((elapsed * 0.35) % 1, 0.85, 1)
+			elseif mode == "Pulse" then
+				liveCol = baseCol:Lerp(Color3.new(1, 1, 1), math.sin(elapsed * 6.5) * 0.5 + 0.5)
+			end
+			armVGrad.Enabled = useGrad
+			armHGrad.Enabled = useGrad
+			armV.BackgroundColor3 = liveCol
+			armH.BackgroundColor3 = liveCol
+			for _, fin in ipairs(crossFinials) do fin.BackgroundColor3 = liveCol end
 			centerPip.BackgroundColor3 = Theme.Accent:Lerp(Color3.new(1, 1, 1), pulse * 0.45)
+			dotFill.BackgroundColor3 = liveCol
+			ringStroke.Color = liveCol
+			ringDot.BackgroundColor3 = Theme.Accent:Lerp(liveCol, pulse * 0.5)
+			if mode == "Pulse" then
+				local pSz = 19 + pulse * 5
+				ringInner.Size = UDim2.fromOffset(pSz, pSz)
+				ringOuter.Size = UDim2.fromOffset(pSz, pSz)
+				local dSz = 5 + pulse * 3
+				dotFill.Size = UDim2.fromOffset(dSz, dSz)
+				dotOutline.Size = UDim2.fromOffset(dSz + 4, dSz + 4)
+			else
+				ringInner.Size = UDim2.fromOffset(20, 20)
+				ringOuter.Size = UDim2.fromOffset(20, 20)
+				dotFill.Size = UDim2.fromOffset(6, 6)
+				dotOutline.Size = UDim2.fromOffset(10, 10)
+			end
 			cTagGrad.Offset = Vector2.new(math.sin(elapsed * 2.6) * 0.45, 0)
-
 		end
 
 		if mainFadeAlpha ~= mainFadeTarget then
@@ -6279,14 +6350,21 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 					if cfg.Numeric then cfg.Callback(enabled, tonumber(curVal) or 0) else cfg.Callback(enabled, curVal) end
 				end
 				local function syncVis()
-					fill.BackgroundTransparency = enabled and 0 or 1
-					lbl.TextColor3 = enabled and Theme.Text or Theme.TextMuted
-					tb.TextColor3 = enabled and Theme.Text or Theme.TextMuted
-					tbSt.Color = enabled and Theme.Accent or Theme.ControlBorder
+					animTween(fill, { BackgroundTransparency = enabled and 0 or 1, Size = enabled and UDim2.fromOffset(8, 8) or UDim2.fromOffset(2, 2) }, 0.16)
+					animTween(lbl, { TextColor3 = enabled and Theme.Text or Theme.TextMuted }, 0.16)
+					animTween(tb, { TextColor3 = enabled and Theme.Text or Theme.TextMuted }, 0.16)
+					animTween(tbSt, { Color = enabled and Theme.Accent or Theme.ControlBorder }, 0.16)
 				end
+				cbBtn.MouseEnter:Connect(function()
+					if not enabled then animTween(boxSt, { Color = Theme.AccentSoft }, 0.14) end
+				end)
+				cbBtn.MouseLeave:Connect(function()
+					animTween(boxSt, { Color = Theme.ControlBorder }, 0.18)
+				end)
 				cbBtn.MouseButton1Click:Connect(function()
 					playClickSound()
 					enabled = not enabled
+					spawnClickParticles(particleLayer, box.AbsolutePosition + box.AbsoluteSize * 0.5, 6)
 					syncVis()
 					emit()
 				end)
@@ -6812,9 +6890,7 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 	end
 
 
-	-- ---------------------------------------------------------------------------
 	-- Bottom-Center Floating Dock + Standalone Player List Window (v3.0)
-	-- ---------------------------------------------------------------------------
 	local plOpen = false
 	local plToken = 0
 	local PL_W, PL_H = 500, 480
@@ -7131,10 +7207,10 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 
 	local btnSpectate = makePLBtn("Spectate", UDim2.new(0.49, 0, 1, 0), UDim2.fromOffset(0, 0), plActionRow)
 	local btnTeleport = makePLBtn("Teleport To", UDim2.new(0.49, 0, 1, 0), UDim2.new(0.51, 0, 0, 0), plActionRow)
-	local btnCopy = makePLBtn("Copy Username & Display", UDim2.new(1, 0, 0, 22), UDim2.fromOffset(0, 230), plRight)
+	local btnCopy = makePLBtn("Copy Username & Display", UDim2.new(0.59, 0, 0, 22), UDim2.fromOffset(0, 230), plRight)
+	local btnPrioritizeFriends = makePLBtn("Prioritize Friends", UDim2.new(0.39, 0, 0, 22), UDim2.new(0.61, 0, 0, 230), plRight)
 
-	-- Information Box (clean internal header, larger text filling freed space)
-	local friendsCache: { [number]: { count: number, names: { string }, busy: boolean } } = {}
+	local friendsCache: { [number]: { count: number, list: { { plr: Player, label: string } }, busy: boolean } } = {}
 	local plInfoBox = create("Frame", {
 		Size = UDim2.new(1, 0, 1, -262),
 		Position = UDim2.fromOffset(0, 262),
@@ -7162,20 +7238,32 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 		ZIndex = 17,
 	}, plInfoBox)
 	local plInfoText = create("TextLabel", {
-		Size = UDim2.new(1, -14, 1, -29),
+		Size = UDim2.new(1, -14, 0, 108),
 		Position = UDim2.fromOffset(8, 25),
 		BackgroundTransparency = 1,
 		Text = "Select a player...",
 		TextColor3 = Theme.Text,
 		FontFace = FONT_REG,
-		TextSize = 13,
-		LineHeight = 1.24,
+		TextSize = 12,
+		LineHeight = 1.22,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextYAlignment = Enum.TextYAlignment.Top,
 		TextWrapped = true,
 		RichText = true,
 		ZIndex = 17,
 	}, plInfoBox)
+	local plFriendsScroll = create("ScrollingFrame", {
+		Size = UDim2.new(1, -12, 1, -140),
+		Position = UDim2.fromOffset(6, 134),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		ScrollBarThickness = 2,
+		ScrollBarImageColor3 = Theme.Accent,
+		AutomaticCanvasSize = Enum.AutomaticSize.Y,
+		CanvasSize = UDim2.fromOffset(0, 0),
+		ZIndex = 18,
+	}, plInfoBox)
+	create("UIListLayout", { Padding = UDim.new(0, 3), SortOrder = Enum.SortOrder.LayoutOrder }, plFriendsScroll)
 
 	local function formatAge(days: number): string
 		local y = math.floor(days / 365)
@@ -7192,45 +7280,61 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 		return string.format("%02d:%02d", m, rem)
 	end
 
+	local plPreviewToken = 0
 	local function loadPlayerPreview(plr: Player?)
-		if plCloneRig then plCloneRig:Destroy(); plCloneRig = nil end
-		if not plr or not plr.Character then return end
-		local ch = plr.Character
-		local prevArch = ch.Archivable; ch.Archivable = true
-		local okC, cloned = pcall(function() return ch:Clone() end)
-		ch.Archivable = prevArch
-		if not okC or not cloned then return end
-		for _, d in ipairs(cloned:GetDescendants()) do
-			if d:IsA("BaseScript") or d:IsA("Sound") or d:IsA("ForceField") or d:IsA("Tool") then
-				d:Destroy()
-			elseif d:IsA("BillboardGui") or d:IsA("SurfaceGui") or d:IsA("ParticleEmitter") or d:IsA("Trail") or d:IsA("Beam") then
-				d:Destroy()
+		plPreviewToken += 1
+		local tk = plPreviewToken
+		local fadeOut = TweenService:Create(plViewport, TweenInfo.new(0.11, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { ImageTransparency = 1 })
+		fadeOut:Play()
+		task.delay(0.11, function()
+			if plPreviewToken ~= tk then return end
+			if plCloneRig then plCloneRig:Destroy(); plCloneRig = nil end
+			if not plr or not plr.Character then
+				TweenService:Create(plViewport, TweenInfo.new(0.18, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), { ImageTransparency = 0 }):Play()
+				return
 			end
-		end
-		local hrp = cloned:FindFirstChild("HumanoidRootPart") or cloned:FindFirstChild("Torso") or cloned:FindFirstChild("UpperTorso") or cloned.PrimaryPart
-		if hrp and hrp:IsA("BasePart") then
-			local refCF = hrp.CFrame
-			for _, d in ipairs(cloned:GetDescendants()) do
-				if d:IsA("BasePart") then
-					d.Anchored = true
-					d.CanCollide = false
-					d.CFrame = refCF:ToObjectSpace(d.CFrame)
+			local ch = plr.Character
+			local prevArch = ch.Archivable; ch.Archivable = true
+			local okC, cloned = pcall(function() return ch:Clone() end)
+			ch.Archivable = prevArch
+			if okC and cloned then
+				for _, d in ipairs(cloned:GetDescendants()) do
+					if d:IsA("BaseScript") or d:IsA("Sound") or d:IsA("ForceField") or d:IsA("Tool") then
+						d:Destroy()
+					elseif d:IsA("BillboardGui") or d:IsA("SurfaceGui") or d:IsA("ParticleEmitter") or d:IsA("Trail") or d:IsA("Beam") then
+						d:Destroy()
+					end
 				end
+				local hrp = cloned:FindFirstChild("HumanoidRootPart") or cloned:FindFirstChild("Torso") or cloned:FindFirstChild("UpperTorso") or cloned.PrimaryPart
+				if hrp and hrp:IsA("BasePart") then
+					local refCF = hrp.CFrame
+					for _, d in ipairs(cloned:GetDescendants()) do
+						if d:IsA("BasePart") then
+							d.Anchored = true
+							d.CanCollide = false
+							d.CFrame = refCF:ToObjectSpace(d.CFrame)
+						end
+					end
+				else
+					cloned:PivotTo(CFrame.new(0, 0, 0))
+					for _, d in ipairs(cloned:GetDescendants()) do
+						if d:IsA("BasePart") then d.Anchored = true; d.CanCollide = false end
+					end
+				end
+				cloned.Parent = plWorld
+				plCloneRig = cloned
+				plRigCenter = Vector3.new(0, 0.2, 0)
+				local tHalf = math.tan(math.rad(plCam.FieldOfView * 0.5))
+				plRigDist = clamp((3.15 / tHalf) * 1.12, 8.8, 11.8)
 			end
-		else
-			cloned:PivotTo(CFrame.new(0, 0, 0))
-			for _, d in ipairs(cloned:GetDescendants()) do
-				if d:IsA("BasePart") then d.Anchored = true; d.CanCollide = false end
-			end
-		end
-		cloned.Parent = plWorld
-		plCloneRig = cloned
-		plRigCenter = Vector3.new(0, 0.2, 0)
-		local tHalf = math.tan(math.rad(plCam.FieldOfView * 0.5))
-		plRigDist = clamp((3.15 / tHalf) * 1.12, 8.8, 11.8)
+			TweenService:Create(plViewport, TweenInfo.new(0.22, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), { ImageTransparency = 0 }):Play()
+		end)
 	end
 
 	local function updatePlayerInfo()
+		for _, ch in ipairs(plFriendsScroll:GetChildren()) do
+			if ch:IsA("TextButton") then ch:Destroy() end
+		end
 		local p = selectedPlayer
 		if not p or not p.Parent then
 			plInfoText.Text = "No player selected."
@@ -7244,26 +7348,57 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 		local rej = rejoinCounts[p.UserId] or 0
 		local fc = friendsCache[p.UserId]
 		local fText = fc and (fc.busy and "..." or tostring(fc.count)) or "..."
-		local fLines = ""
-		if fc and not fc.busy and fc.names and #fc.names > 0 then
-			local maxShow = math.min(#fc.names, 6)
-			for i = 1, maxShow do
-				fLines = fLines .. "\n  - " .. fc.names[i]
-			end
-			if #fc.names > maxShow then
-				fLines = fLines .. "\n  +" .. tostring(#fc.names - maxShow) .. " more"
-			end
-		end
 		local acHex = "#" .. Theme.AccentSoft:ToHex()
 		plInfoText.Text = string.format(
-			'<font color="%s">Username:</font> %s\n<font color="%s">Display:</font> %s\n<font color="%s">Account Age:</font> %s\n<font color="%s">In Server:</font> %s\n<font color="%s">Rejoins:</font> %d\n<font color="%s">Friends in Server:</font> %s%s',
+			'<font color="%s">Username:</font> %s\n<font color="%s">Display:</font> %s\n<font color="%s">Account Age:</font> %s\n<font color="%s">In Server:</font> %s\n<font color="%s">Rejoins:</font> %d\n<font color="%s">Friends in Server:</font> %s',
 			acHex, p.Name,
 			acHex, p.DisplayName,
 			acHex, formatAge(p.AccountAge),
 			acHex, formatDur(os.clock() - joined),
 			acHex, rej,
-			acHex, fText, fLines
+			acHex, fText
 		)
+		if fc and not fc.busy and fc.list and #fc.list > 0 then
+			for i, item in ipairs(fc.list) do
+				local fPlr = item.plr
+				if fPlr and fPlr.Parent then
+					local fb = create("TextButton", {
+						Size = UDim2.new(1, -4, 0, 20),
+						BackgroundColor3 = Theme.ControlBg,
+						BorderSizePixel = 0,
+						Text = "  " .. item.label,
+						TextColor3 = Theme.TextMuted,
+						FontFace = FONT_REG,
+						TextSize = 10,
+						TextXAlignment = Enum.TextXAlignment.Left,
+						TextTruncate = Enum.TextTruncate.AtEnd,
+						AutoButtonColor = false,
+						LayoutOrder = i,
+						ZIndex = 19,
+					}, plFriendsScroll)
+					local fst = sharpStroke(fb, Theme.ControlBorder, 1, 0.35)
+					attachHoverSheen(fb)
+					fb.MouseEnter:Connect(function()
+						animTween(fb, { TextColor3 = Theme.Text }, 0.14)
+						animTween(fst, { Color = Theme.Accent, Transparency = 0 }, 0.14)
+					end)
+					fb.MouseLeave:Connect(function()
+						animTween(fb, { TextColor3 = Theme.TextMuted }, 0.16)
+						animTween(fst, { Color = Theme.ControlBorder, Transparency = 0.35 }, 0.16)
+					end)
+					fb.MouseButton1Click:Connect(function()
+						playClickSound()
+						if fPlr.Parent then
+							selectedPlayer = fPlr
+							loadPlayerPreview(fPlr)
+							refreshFriendsInServer(fPlr)
+							refreshListVisuals()
+							updatePlayerInfo()
+						end
+					end)
+				end
+			end
+		end
 	end
 
 	local function refreshFriendsInServer(plr: Player?)
@@ -7271,25 +7406,52 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 		local uid = plr.UserId
 		if friendsCache[uid] and friendsCache[uid].busy then return end
 		local prev = friendsCache[uid]
-		friendsCache[uid] = { count = prev and prev.count or 0, names = prev and prev.names or {}, busy = true }
+		friendsCache[uid] = { count = prev and prev.count or 0, list = prev and prev.list or {}, busy = true }
 		task.spawn(function()
 			local cnt = 0
-			local fNames: { string } = {}
+			local fList: { { plr: Player, label: string } } = {}
 			for _, other in ipairs(Players:GetPlayers()) do
 				if other ~= plr and other.Parent then
 					local ok, isF = pcall(function() return plr:IsFriendsWith(other.UserId) end)
 					if ok and isF then
 						cnt += 1
 						local lbl = (other.DisplayName ~= other.Name) and (other.Name .. " (" .. other.DisplayName .. ")") or other.Name
-						table.insert(fNames, lbl)
+						table.insert(fList, { plr = other, label = lbl })
 					end
 				end
 			end
-			table.sort(fNames)
-			friendsCache[uid] = { count = cnt, names = fNames, busy = false }
+			table.sort(fList, function(a, b) return string.lower(a.label) < string.lower(b.label) end)
+			friendsCache[uid] = { count = cnt, list = fList, busy = false }
 			if selectedPlayer == plr then updatePlayerInfo() end
 		end)
 	end
+
+	btnPrioritizeFriends.MouseButton1Click:Connect(function()
+		playClickSound()
+		local p = selectedPlayer
+		if not p or not p.Parent then return end
+		local fc = friendsCache[p.UserId]
+		if not fc or fc.busy or not fc.list or #fc.list == 0 then
+			btnPrioritizeFriends.Text = "No Friends"
+			task.delay(1.2, function() if btnPrioritizeFriends.Parent then btnPrioritizeFriends.Text = "Prioritize Friends" end end)
+			return
+		end
+		local n = 0
+		for _, item in ipairs(fc.list) do
+			if item.plr and item.plr.Parent then
+				local fl = getFlags(item.plr.UserId)
+				fl.Priority = true
+				AshuraPlayerStore.Set(item.plr.UserId, fl)
+				n += 1
+			end
+		end
+		refreshListVisuals()
+		updatePlayerInfo()
+		spawnClickParticles(particleLayer, btnPrioritizeFriends.AbsolutePosition + btnPrioritizeFriends.AbsoluteSize * 0.5, 6, Color3.fromRGB(238, 174, 72))
+		btnPrioritizeFriends.Text = "Prioritized (" .. tostring(n) .. ")"
+		AshuraNotify.Show(screenGui, "Friends Prioritized", tostring(n) .. " friend(s) of " .. p.DisplayName .. " set to Priority.", 4)
+		task.delay(1.4, function() if btnPrioritizeFriends.Parent then btnPrioritizeFriends.Text = "Prioritize Friends" end end)
+	end)
 
 	-- Spectate / Copy / Fling handlers
 	btnSpectate.MouseButton1Click:Connect(function()
@@ -7317,8 +7479,7 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 			local ok = pcall(function() (getfenv().setclipboard)(text) end)
 			copied = ok
 		end
-		print("[Ashura.Lib] Player copied: " .. text)
-		btnCopy.Text = copied and "Copied!" or "Printed to Output"
+		btnCopy.Text = copied and "Copied!" or "Copy Unavailable"
 		task.delay(1.2, function() if btnCopy.Parent then btnCopy.Text = "Copy Username & Display" end end)
 	end)
 
@@ -7976,6 +8137,8 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 		if uiVisible then
 			syncCursor(true)
 			syncMovementBind(true)
+			AshuraAppearances.SyncBlur(true)
+			if AshuraAppearances.Layer and AshuraAppearances.Layer.Parent then AshuraAppearances.Layer.Visible = true end
 			bottomDock.Visible = true; dockShadowHost.Visible = true
 			animTween(bottomDock, { GroupTransparency = 0 }, dur)
 			fadeShadowHost(dockShadowHost, 0, dur)
@@ -8002,6 +8165,8 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 			Window._csWasOpen = Window.ConsoleOpen
 			syncCursor(false)
 			syncMovementBind(false)
+			AshuraAppearances.SyncBlur(false)
+			if AshuraAppearances.Layer and AshuraAppearances.Layer.Parent then AshuraAppearances.Layer.Visible = false end
 			colorPopup.Hide(); tooltipPopup.Hide()
 			if mainOpen and rootGroup.Visible then
 				ensureMainSnap()
@@ -8178,9 +8343,12 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 
 	function Window:Destroy()
 		syncCursor(false); syncMovementBind(false)
+		AshuraAppearances.SyncBlur(false)
+		if AshuraAppearances.Conn then AshuraAppearances.Conn:Disconnect(); AshuraAppearances.Conn = nil end
 		pcall(function() hoverSound:Destroy(); clickSound:Destroy() end)
 		for _, c in ipairs(connections) do c:Disconnect() end
 		table.clear(connections); table.clear(waveList); table.clear(glowLines); table.clear(iconAnims); table.clear(ThemeListeners)
+		pcall(function() cursorGui:Destroy() end)
 		screenGui:Destroy()
 	end
 
@@ -8209,8 +8377,6 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 	return Window
 end
 
--- ---------------------------------------------------------------------------
 -- Export Ashura.Lib (load via require(...) or loadstring(game:HttpGet(...))())
--- ---------------------------------------------------------------------------
-AshuraLog("Ashura.Lib v8.0 loaded", "accent")
+AshuraLog("Ashura.Lib v8.1 loaded", "accent")
 return Library
