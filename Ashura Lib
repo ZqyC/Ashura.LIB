@@ -4508,6 +4508,144 @@ end
 -- Built-in Full Settings Tab (auto-populated whenever a "Settings" tab is created)
 -- Includes: Session Info, Configuration, Menu, Background Visuals, Theming,
 -- Theme Config, Intro Customization & Replay, and UI Settings.
+
+local AshuraSettingsStore = {
+	Path = "Ashura.Lib/settings.cfg",
+	_saveQueued = false,
+}
+do
+	local function ensureDir()
+		pcall(function()
+			local env: any = (getfenv and getfenv() or _G)
+			if typeof(env.isfolder) == "function" and typeof(env.makefolder) == "function" then
+				if not env.isfolder("Ashura.Lib") then env.makefolder("Ashura.Lib") end
+			end
+		end)
+	end
+
+	local function serializeColor(c: Color3?): { number }?
+		if typeof(c) ~= "Color3" then return nil end
+		return { math.floor(c.R * 255 + 0.5), math.floor(c.G * 255 + 0.5), math.floor(c.B * 255 + 0.5) }
+	end
+
+	local function deserializeColor(t: any, fallback: Color3): Color3
+		if typeof(t) == "table" and #t >= 3 then
+			return Color3.fromRGB(tonumber(t[1]) or 255, tonumber(t[2]) or 255, tonumber(t[3]) or 255)
+		end
+		return fallback
+	end
+
+	function AshuraSettingsStore.Save()
+		ensureDir()
+		local payload = {
+			AnimConfig = {
+				EasingStyle = AnimConfig.EasingStyle.Name,
+				EasingDirection = AnimConfig.EasingDirection.Name,
+				Speed = AnimConfig.Speed,
+				OutlinesEnabled = AnimConfig.OutlinesEnabled,
+				OutlineStyle = AnimConfig.OutlineStyle,
+				UseCustomOutline = AnimConfig.UseCustomOutline,
+				OutlineColor = serializeColor(AnimConfig.OutlineColor),
+				OutlineThickness = AnimConfig.OutlineThickness,
+				OutlineLength = AnimConfig.OutlineLength,
+				OutlineGlow = AnimConfig.OutlineGlow,
+				ShadowSize = AnimConfig.ShadowSize,
+				WaveSpeed = AnimConfig.WaveSpeed,
+				GridEnabled = AnimConfig.GridEnabled,
+				ParticlesEnabled = AnimConfig.ParticlesEnabled,
+				CustomCursor = AnimConfig.CustomCursor,
+				SuspendMovement = AnimConfig.SuspendMovement,
+				MenuAudio = AnimConfig.MenuAudio,
+				AudioVolume = AnimConfig.AudioVolume,
+				TransitionStyle = AnimConfig.TransitionStyle,
+				TransitionAudio = AnimConfig.TransitionAudio,
+				DockSide = AnimConfig.DockSide,
+			},
+			CursorConfig = {
+				Style = CursorConfig.Style,
+				AnimMode = CursorConfig.AnimMode,
+				CustomColor = serializeColor(CursorConfig.CustomColor),
+			},
+			Appearances = {
+				BlurEnabled = AshuraAppearances.BlurEnabled,
+				SnowEnabled = AshuraAppearances.SnowEnabled,
+				RainEnabled = AshuraAppearances.RainEnabled,
+			},
+		}
+		pcall(function()
+			local env: any = (getfenv and getfenv() or _G)
+			if typeof(env.writefile) == "function" then
+				env.writefile(AshuraSettingsStore.Path, HttpService:JSONEncode(payload))
+			end
+		end)
+	end
+
+	function AshuraSettingsStore.ScheduleSave()
+		if AshuraSettingsStore._saveQueued then return end
+		AshuraSettingsStore._saveQueued = true
+		task.delay(0.35, function()
+			AshuraSettingsStore._saveQueued = false
+			AshuraSettingsStore.Save()
+		end)
+	end
+
+	function AshuraSettingsStore.Load()
+		local raw: string? = nil
+		pcall(function()
+			local env: any = (getfenv and getfenv() or _G)
+			if typeof(env.isfile) == "function" and typeof(env.readfile) == "function" and env.isfile(AshuraSettingsStore.Path) then
+				raw = env.readfile(AshuraSettingsStore.Path)
+			end
+		end)
+		if not raw or raw == "" then return end
+		local ok, data = pcall(function() return HttpService:JSONDecode(raw :: string) end)
+		if not ok or typeof(data) ~= "table" then return end
+		if typeof(data.AnimConfig) == "table" then
+			local a = data.AnimConfig
+			if typeof(a.EasingStyle) == "string" and (Enum.EasingStyle :: any)[a.EasingStyle] then
+				AnimConfig.EasingStyle = (Enum.EasingStyle :: any)[a.EasingStyle]
+			end
+			if typeof(a.EasingDirection) == "string" and (Enum.EasingDirection :: any)[a.EasingDirection] then
+				AnimConfig.EasingDirection = (Enum.EasingDirection :: any)[a.EasingDirection]
+			end
+			if typeof(a.Speed) == "number" then AnimConfig.Speed = a.Speed end
+			if typeof(a.OutlinesEnabled) == "boolean" then AnimConfig.OutlinesEnabled = a.OutlinesEnabled end
+			if typeof(a.OutlineStyle) == "string" then AnimConfig.OutlineStyle = a.OutlineStyle end
+			if typeof(a.UseCustomOutline) == "boolean" then AnimConfig.UseCustomOutline = a.UseCustomOutline end
+			if a.OutlineColor then AnimConfig.OutlineColor = deserializeColor(a.OutlineColor, AnimConfig.OutlineColor) end
+			if typeof(a.OutlineThickness) == "number" then AnimConfig.OutlineThickness = a.OutlineThickness end
+			if typeof(a.OutlineLength) == "number" then AnimConfig.OutlineLength = a.OutlineLength end
+			if typeof(a.OutlineGlow) == "number" then AnimConfig.OutlineGlow = a.OutlineGlow end
+			if typeof(a.ShadowSize) == "number" then AnimConfig.ShadowSize = a.ShadowSize end
+			if typeof(a.WaveSpeed) == "number" then AnimConfig.WaveSpeed = a.WaveSpeed end
+			if typeof(a.GridEnabled) == "boolean" then AnimConfig.GridEnabled = a.GridEnabled end
+			if typeof(a.ParticlesEnabled) == "boolean" then AnimConfig.ParticlesEnabled = a.ParticlesEnabled end
+			if typeof(a.CustomCursor) == "boolean" then AnimConfig.CustomCursor = a.CustomCursor end
+			if typeof(a.SuspendMovement) == "boolean" then AnimConfig.SuspendMovement = a.SuspendMovement end
+			if typeof(a.MenuAudio) == "boolean" then AnimConfig.MenuAudio = a.MenuAudio end
+			if typeof(a.AudioVolume) == "number" then AnimConfig.AudioVolume = a.AudioVolume end
+			if typeof(a.TransitionStyle) == "string" then AnimConfig.TransitionStyle = a.TransitionStyle end
+			if typeof(a.TransitionAudio) == "boolean" then AnimConfig.TransitionAudio = a.TransitionAudio end
+			if typeof(a.DockSide) == "string" and (a.DockSide == "Left" or a.DockSide == "Right" or a.DockSide == "Top" or a.DockSide == "Bottom") then
+				AnimConfig.DockSide = a.DockSide
+			end
+		end
+		if typeof(data.CursorConfig) == "table" then
+			local c = data.CursorConfig
+			if typeof(c.Style) == "string" then CursorConfig.Style = c.Style end
+			if typeof(c.AnimMode) == "string" then CursorConfig.AnimMode = c.AnimMode end
+			if c.CustomColor then CursorConfig.CustomColor = deserializeColor(c.CustomColor, CursorConfig.CustomColor) end
+		end
+		if typeof(data.Appearances) == "table" then
+			local ap = data.Appearances
+			if typeof(ap.BlurEnabled) == "boolean" then AshuraAppearances.BlurEnabled = ap.BlurEnabled end
+			if typeof(ap.SnowEnabled) == "boolean" then AshuraAppearances.SnowEnabled = ap.SnowEnabled end
+			if typeof(ap.RainEnabled) == "boolean" then AshuraAppearances.RainEnabled = ap.RainEnabled end
+		end
+	end
+end
+task.defer(AshuraSettingsStore.Load)
+
 local function populateAshuraSettings(SettingsTab: any, Window: any)
 	-- Top-left Settings: Multi-Select Session Info List -> live Detached Top Bar!
 	local SessionSec = SettingsTab:AddSection("Session Info", "Left")
@@ -5019,142 +5157,6 @@ local function makeAshuraFX(particleLayer: Frame)
 end
 
 
-local AshuraSettingsStore = {
-	Path = "Ashura.Lib/settings.cfg",
-	_saveQueued = false,
-}
-do
-	local function ensureDir()
-		pcall(function()
-			local env: any = (getfenv and getfenv() or _G)
-			if typeof(env.isfolder) == "function" and typeof(env.makefolder) == "function" then
-				if not env.isfolder("Ashura.Lib") then env.makefolder("Ashura.Lib") end
-			end
-		end)
-	end
-
-	local function serializeColor(c: Color3): { number }
-		return { math.floor(c.R * 255 + 0.5), math.floor(c.G * 255 + 0.5), math.floor(c.B * 255 + 0.5) }
-	end
-
-	local function deserializeColor(t: any, fallback: Color3): Color3
-		if typeof(t) == "table" and #t >= 3 then
-			return Color3.fromRGB(tonumber(t[1]) or 255, tonumber(t[2]) or 255, tonumber(t[3]) or 255)
-		end
-		return fallback
-	end
-
-	function AshuraSettingsStore.Save()
-		ensureDir()
-		local payload = {
-			AnimConfig = {
-				EasingStyle = AnimConfig.EasingStyle.Name,
-				EasingDirection = AnimConfig.EasingDirection.Name,
-				Speed = AnimConfig.Speed,
-				OutlinesEnabled = AnimConfig.OutlinesEnabled,
-				OutlineStyle = AnimConfig.OutlineStyle,
-				UseCustomOutline = AnimConfig.UseCustomOutline,
-				OutlineColor = serializeColor(AnimConfig.OutlineColor),
-				OutlineThickness = AnimConfig.OutlineThickness,
-				OutlineLength = AnimConfig.OutlineLength,
-				OutlineGlow = AnimConfig.OutlineGlow,
-				ShadowSize = AnimConfig.ShadowSize,
-				WaveSpeed = AnimConfig.WaveSpeed,
-				GridEnabled = AnimConfig.GridEnabled,
-				ParticlesEnabled = AnimConfig.ParticlesEnabled,
-				CustomCursor = AnimConfig.CustomCursor,
-				SuspendMovement = AnimConfig.SuspendMovement,
-				MenuAudio = AnimConfig.MenuAudio,
-				AudioVolume = AnimConfig.AudioVolume,
-				TransitionStyle = AnimConfig.TransitionStyle,
-				TransitionAudio = AnimConfig.TransitionAudio,
-				DockSide = AnimConfig.DockSide,
-			},
-			CursorConfig = {
-				Style = CursorConfig.Style,
-				AnimMode = CursorConfig.AnimMode,
-				CustomColor = serializeColor(CursorConfig.CustomColor),
-			},
-			Appearances = {
-				BlurEnabled = AshuraAppearances.BlurEnabled,
-				SnowEnabled = AshuraAppearances.SnowEnabled,
-				RainEnabled = AshuraAppearances.RainEnabled,
-			},
-		}
-		pcall(function()
-			local env: any = (getfenv and getfenv() or _G)
-			if typeof(env.writefile) == "function" then
-				env.writefile(AshuraSettingsStore.Path, HttpService:JSONEncode(payload))
-			end
-		end)
-	end
-
-	function AshuraSettingsStore.ScheduleSave()
-		if AshuraSettingsStore._saveQueued then return end
-		AshuraSettingsStore._saveQueued = true
-		task.delay(0.35, function()
-			AshuraSettingsStore._saveQueued = false
-			AshuraSettingsStore.Save()
-		end)
-	end
-
-	function AshuraSettingsStore.Load()
-		local raw: string? = nil
-		pcall(function()
-			local env: any = (getfenv and getfenv() or _G)
-			if typeof(env.isfile) == "function" and typeof(env.readfile) == "function" and env.isfile(AshuraSettingsStore.Path) then
-				raw = env.readfile(AshuraSettingsStore.Path)
-			end
-		end)
-		if not raw or raw == "" then return end
-		local ok, data = pcall(function() return HttpService:JSONDecode(raw :: string) end)
-		if not ok or typeof(data) ~= "table" then return end
-		if typeof(data.AnimConfig) == "table" then
-			local a = data.AnimConfig
-			if typeof(a.EasingStyle) == "string" and (Enum.EasingStyle :: any)[a.EasingStyle] then
-				AnimConfig.EasingStyle = (Enum.EasingStyle :: any)[a.EasingStyle]
-			end
-			if typeof(a.EasingDirection) == "string" and (Enum.EasingDirection :: any)[a.EasingDirection] then
-				AnimConfig.EasingDirection = (Enum.EasingDirection :: any)[a.EasingDirection]
-			end
-			if typeof(a.Speed) == "number" then AnimConfig.Speed = a.Speed end
-			if typeof(a.OutlinesEnabled) == "boolean" then AnimConfig.OutlinesEnabled = a.OutlinesEnabled end
-			if typeof(a.OutlineStyle) == "string" then AnimConfig.OutlineStyle = a.OutlineStyle end
-			if typeof(a.UseCustomOutline) == "boolean" then AnimConfig.UseCustomOutline = a.UseCustomOutline end
-			if a.OutlineColor then AnimConfig.OutlineColor = deserializeColor(a.OutlineColor, AnimConfig.OutlineColor) end
-			if typeof(a.OutlineThickness) == "number" then AnimConfig.OutlineThickness = a.OutlineThickness end
-			if typeof(a.OutlineLength) == "number" then AnimConfig.OutlineLength = a.OutlineLength end
-			if typeof(a.OutlineGlow) == "number" then AnimConfig.OutlineGlow = a.OutlineGlow end
-			if typeof(a.ShadowSize) == "number" then AnimConfig.ShadowSize = a.ShadowSize end
-			if typeof(a.WaveSpeed) == "number" then AnimConfig.WaveSpeed = a.WaveSpeed end
-			if typeof(a.GridEnabled) == "boolean" then AnimConfig.GridEnabled = a.GridEnabled end
-			if typeof(a.ParticlesEnabled) == "boolean" then AnimConfig.ParticlesEnabled = a.ParticlesEnabled end
-			if typeof(a.CustomCursor) == "boolean" then AnimConfig.CustomCursor = a.CustomCursor end
-			if typeof(a.SuspendMovement) == "boolean" then AnimConfig.SuspendMovement = a.SuspendMovement end
-			if typeof(a.MenuAudio) == "boolean" then AnimConfig.MenuAudio = a.MenuAudio end
-			if typeof(a.AudioVolume) == "number" then AnimConfig.AudioVolume = a.AudioVolume end
-			if typeof(a.TransitionStyle) == "string" then AnimConfig.TransitionStyle = a.TransitionStyle end
-			if typeof(a.TransitionAudio) == "boolean" then AnimConfig.TransitionAudio = a.TransitionAudio end
-			if typeof(a.DockSide) == "string" and (a.DockSide == "Left" or a.DockSide == "Right" or a.DockSide == "Top" or a.DockSide == "Bottom") then
-				AnimConfig.DockSide = a.DockSide
-			end
-		end
-		if typeof(data.CursorConfig) == "table" then
-			local c = data.CursorConfig
-			if typeof(c.Style) == "string" then CursorConfig.Style = c.Style end
-			if typeof(c.AnimMode) == "string" then CursorConfig.AnimMode = c.AnimMode end
-			if c.CustomColor then CursorConfig.CustomColor = deserializeColor(c.CustomColor, CursorConfig.CustomColor) end
-		end
-		if typeof(data.Appearances) == "table" then
-			local ap = data.Appearances
-			if typeof(ap.BlurEnabled) == "boolean" then AshuraAppearances.BlurEnabled = ap.BlurEnabled end
-			if typeof(ap.SnowEnabled) == "boolean" then AshuraAppearances.SnowEnabled = ap.SnowEnabled end
-			if typeof(ap.RainEnabled) == "boolean" then AshuraAppearances.RainEnabled = ap.RainEnabled end
-		end
-	end
-end
-task.defer(AshuraSettingsStore.Load)
-
 local Library = {}
 
 function Library.CreateWindow(options: { Title: string?, Build: string?, Size: Vector2?, ToggleKey: Enum.KeyCode?, Startup: any? })
@@ -5163,7 +5165,7 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 	end
 	local opts = options or {}
 	local titleText = opts.Title or "Ashura.Lib"
-	local buildText = opts.Build or "v8.2"
+	local buildText = opts.Build or "v8.3"
 	local curSize = opts.Size or Vector2.new(604, 448)
 	local DOCK_W, DOCK_GAP, FOOTER_H, PAD = 84, 5, 26, 8
 	local MIN_SIZE, MAX_SIZE = Vector2.new(500, 360), Vector2.new(980, 720)
@@ -5984,34 +5986,157 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 	end
 
 	do
-		local draggingDock, dockMoved = false, false
-		local dStart = Vector2.zero
-		table.insert(connections, tabDock.InputBegan:Connect(function(i)
-			if i.UserInputType == Enum.UserInputType.MouseButton1 then
-				draggingDock = true; dockMoved = false; dStart = Vector2.new(i.Position.X, i.Position.Y)
+		local dockGrip = create("TextButton", {
+			Name = "DockDragHandle",
+			Size = UDim2.fromOffset(16, 16),
+			AnchorPoint = Vector2.new(0.5, 1),
+			Position = UDim2.new(0.5, 0, 1, -6),
+			BackgroundColor3 = Theme.ControlBg,
+			BorderSizePixel = 0,
+			Text = "",
+			AutoButtonColor = false,
+			ZIndex = 18,
+		}, tabDock)
+		create("UICorner", { CornerRadius = UDim.new(1, 0) }, dockGrip)
+		local dgStroke = create("UIStroke", { Color = Theme.Accent, Thickness = 1.2, Transparency = 0.45 }, dockGrip)
+		local dgDot = create("Frame", { Size = UDim2.fromOffset(4, 4), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), BackgroundColor3 = Theme.AccentSoft, BorderSizePixel = 0, ZIndex = 19 }, dockGrip)
+		create("UICorner", { CornerRadius = UDim.new(1, 0) }, dgDot)
+		dockGrip.MouseEnter:Connect(function()
+			playHoverSound()
+			animTween(dgStroke, { Transparency = 0 }, 0.14)
+			animTween(dockGrip, { Size = UDim2.fromOffset(18, 18), BackgroundColor3 = Theme.ControlHover }, 0.14)
+		end)
+		dockGrip.MouseLeave:Connect(function()
+			animTween(dgStroke, { Transparency = 0.45 }, 0.16)
+			animTween(dockGrip, { Size = UDim2.fromOffset(16, 16), BackgroundColor3 = Theme.ControlBg }, 0.16)
+		end)
+		onThemeChange(function()
+			dockGrip.BackgroundColor3 = Theme.ControlBg
+			dgStroke.Color = Theme.Accent
+			dgDot.BackgroundColor3 = Theme.AccentSoft
+		end)
+
+		local dropOverlay = create("Frame", { Name = "DockDropOverlay", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false, ZIndex = 80 }, rootGroup)
+		local function makeZone(name: string, label: string)
+			local f = create("Frame", { Name = "Zone_" .. name, BackgroundColor3 = Theme.Accent, BackgroundTransparency = 0.88, BorderSizePixel = 0, ZIndex = 81 }, dropOverlay)
+			local st = sharpStroke(f, Theme.Accent, 1.5, 0.35)
+			local l = create("TextLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = label, TextColor3 = Theme.AccentSoft, FontFace = FONT_BOLD, TextSize = 10, ZIndex = 82 }, f)
+			return { f = f, st = st, l = l }
+		end
+		local zones = {
+			Left   = makeZone("Left", "LEFT"),
+			Right  = makeZone("Right", "RIGHT"),
+			Top    = makeZone("Top", "TOP"),
+			Bottom = makeZone("Bottom", "BOTTOM"),
+		}
+		local prevGhost = create("Frame", { Name = "PreviewGhost", Size = UDim2.fromOffset(120, 40), BackgroundColor3 = Theme.AccentDeep, BackgroundTransparency = 0.72, BorderSizePixel = 0, Visible = false, ZIndex = 82 }, dropOverlay)
+		sharpStroke(prevGhost, Theme.AccentSoft, 1, 0.2)
+		local prevGhostLbl = create("TextLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "Preview", TextColor3 = Theme.Text, FontFace = FONT_BOLD, TextSize = 10, ZIndex = 83 }, prevGhost)
+		local infoGhost = create("Frame", { Name = "InfoGhost", Size = UDim2.fromOffset(150, 22), BackgroundColor3 = Theme.AccentDeep, BackgroundTransparency = 0.72, BorderSizePixel = 0, Visible = false, ZIndex = 82 }, dropOverlay)
+		sharpStroke(infoGhost, Theme.AccentSoft, 1, 0.2)
+		local infoGhostLbl = create("TextLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "Info Bar", TextColor3 = Theme.Text, FontFace = FONT_BOLD, TextSize = 10, ZIndex = 83 }, infoGhost)
+
+		local function layoutZones()
+			local mx, my = mainShell.Position.X.Offset, mainShell.Position.Y.Offset
+			local mw, mh = curSize.X, curSize.Y
+			zones.Left.f.Size = UDim2.fromOffset(DOCK_W, mh); zones.Left.f.Position = UDim2.fromOffset(mx - DOCK_W - DOCK_GAP, my)
+			zones.Right.f.Size = UDim2.fromOffset(DOCK_W, mh); zones.Right.f.Position = UDim2.fromOffset(mx + mw + DOCK_GAP, my)
+			zones.Top.f.Size = UDim2.fromOffset(mw, 54); zones.Top.f.Position = UDim2.fromOffset(mx, my - 54 - DOCK_GAP)
+			zones.Bottom.f.Size = UDim2.fromOffset(mw, 54); zones.Bottom.f.Position = UDim2.fromOffset(mx, my + mh + DOCK_GAP)
+		end
+
+		local function highlightSide(side: string)
+			local mx, my = mainShell.Position.X.Offset, mainShell.Position.Y.Offset
+			local mw, mh = curSize.X, curSize.Y
+			for k, z in pairs(zones) do
+				local active = (k == side)
+				animTween(z.f, { BackgroundTransparency = active and 0.62 or 0.90 }, 0.12)
+				animTween(z.st, { Transparency = active and 0 or 0.55 }, 0.12)
+				z.l.TextColor3 = active and Theme.Text or Theme.AccentSoft
 			end
+			-- Ghost indicator for Character Preview move
+			local cpFrame = rootGroup:FindFirstChild("CharacterPreview")
+			local cpVisible = cpFrame and cpFrame:IsA("GuiObject") and cpFrame.Visible
+			if cpVisible then
+				prevGhost.Visible = true
+				prevGhost.Size = UDim2.fromOffset(196, 36)
+				if side == "Left" then
+					prevGhost.Position = UDim2.fromOffset(mx + mw + DOCK_GAP, my)
+					prevGhostLbl.Text = "Preview -> Right"
+				else
+					prevGhost.Position = UDim2.fromOffset(mx - 196 - DOCK_GAP, my)
+					prevGhostLbl.Text = "Preview -> Left"
+				end
+			else
+				prevGhost.Visible = false
+			end
+			-- Ghost indicator for Top Info Bar move
+			infoGhost.Visible = true
+			if side == "Top" then
+				infoGhost.Position = UDim2.fromOffset(mx, my + mh + 6)
+				infoGhostLbl.Text = "Info Bar -> Bottom"
+			else
+				infoGhost.Position = UDim2.fromOffset(mx, my - 31)
+				infoGhostLbl.Text = "Info Bar -> Top"
+			end
+		end
+
+		local draggingDock = false
+		local hoveredSide = AnimConfig.DockSide or "Right"
+		local lastPtTime = 0
+		local function pickSide(mp: Vector2): string
+			local c = mainShell.AbsolutePosition + mainShell.AbsoluteSize * 0.5
+			local rel = mp - c
+			local nx = rel.X / math.max(mainShell.AbsoluteSize.X * 0.5, 1)
+			local ny = rel.Y / math.max(mainShell.AbsoluteSize.Y * 0.5, 1)
+			if math.abs(nx) >= math.abs(ny) then
+				return (nx < 0) and "Left" or "Right"
+			end
+			return (ny < 0) and "Top" or "Bottom"
+		end
+
+		local function beginDockDrag()
+			draggingDock = true
+			playClickSound()
+			layoutZones()
+			dropOverlay.Visible = true
+			hoveredSide = AnimConfig.DockSide or "Right"
+			highlightSide(hoveredSide)
+			dragFX.Show(tabDock)
+			spawnClickParticles(particleLayer, dockGrip.AbsolutePosition + dockGrip.AbsoluteSize * 0.5, 6, Theme.Accent)
+		end
+
+		table.insert(connections, dockGrip.InputBegan:Connect(function(i)
+			if i.UserInputType == Enum.UserInputType.MouseButton1 then beginDockDrag() end
+		end))
+		table.insert(connections, tabDock.InputBegan:Connect(function(i)
+			if i.UserInputType == Enum.UserInputType.MouseButton1 then beginDockDrag() end
 		end))
 		table.insert(connections, UserInputService.InputChanged:Connect(function(i)
 			if draggingDock and i.UserInputType == Enum.UserInputType.MouseMovement then
-				local cur = Vector2.new(i.Position.X, i.Position.Y)
-				if (cur - dStart).Magnitude > 14 then dockMoved = true end
+				local mp = Vector2.new(i.Position.X, i.Position.Y)
+				local ns = pickSide(mp)
+				if ns ~= hoveredSide then
+					hoveredSide = ns
+					highlightSide(ns)
+					playHoverSound()
+					spawnClickParticles(particleLayer, mp, 4, Theme.AccentSoft)
+				end
+				dragFX.Update(tabDock)
+				local now = os.clock()
+				if AnimConfig.ParticlesEnabled and (now - lastPtTime) > 0.08 then
+					lastPtTime = now
+					spawnClickParticles(particleLayer, mp, 2, Theme.Accent)
+				end
 			end
 		end))
 		table.insert(connections, UserInputService.InputEnded:Connect(function(i)
 			if draggingDock and i.UserInputType == Enum.UserInputType.MouseButton1 then
 				draggingDock = false
-				if dockMoved then
-					local mp = Vector2.new(i.Position.X, i.Position.Y)
-					local c = mainShell.AbsolutePosition + mainShell.AbsoluteSize * 0.5
-					local rel = mp - c
-					local nx = rel.X / math.max(mainShell.AbsoluteSize.X * 0.5, 1)
-					local ny = rel.Y / math.max(mainShell.AbsoluteSize.Y * 0.5, 1)
-					if math.abs(nx) >= math.abs(ny) then
-						applyDockSide((nx < 0) and "Left" or "Right", true)
-					else
-						applyDockSide((ny < 0) and "Top" or "Bottom", true)
-					end
-				end
+				dropOverlay.Visible = false
+				dragFX.Hide()
+				applyDockSide(hoveredSide, true)
+				spawnEdgeParticles(particleLayer, tabDock.AbsolutePosition, tabDock.AbsoluteSize, 10)
 			end
 		end))
 	end
@@ -7258,8 +7383,28 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 		ZIndex = 17,
 	}, plLeft)
 
+	local btnUnprioritizeAll = create("TextButton", {
+		Size = UDim2.fromOffset(88, 22),
+		Position = UDim2.new(1, -95, 0, 28),
+		BackgroundColor3 = Theme.ControlBg,
+		BorderSizePixel = 0,
+		Text = "Unprioritize All",
+		TextColor3 = Theme.Text,
+		FontFace = FONT_REG,
+		TextSize = 10,
+		AutoButtonColor = false,
+		ZIndex = 17,
+	}, plLeft)
+	local unpriAllStroke = sharpStroke(btnUnprioritizeAll, Theme.ControlBorder, 1, 0)
+	attachHoverSheen(btnUnprioritizeAll)
+	onThemeChange(function()
+		btnUnprioritizeAll.BackgroundColor3 = Theme.ControlBg
+		btnUnprioritizeAll.TextColor3 = Theme.Text
+		unpriAllStroke.Color = Theme.ControlBorder
+	end)
+
 	local plSearchBox = create("TextBox", {
-		Size = UDim2.new(1, -14, 0, 22),
+		Size = UDim2.new(1, -106, 0, 22),
 		Position = UDim2.fromOffset(7, 28),
 		BackgroundColor3 = Theme.ControlBg,
 		BorderSizePixel = 0,
@@ -7385,10 +7530,15 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 		return {
 			btn = btn, st = st, sq = sq, sqSt = sqSt, lbl = lbl, col = accentCol,
 			SetVisual = function(on: boolean)
-				sq.BackgroundColor3 = on and accentCol or Theme.PanelBg
-				sqSt.Color = on and accentCol or Theme.ControlBorder
-				st.Color = on and accentCol or Theme.ControlBorder
-				lbl.TextColor3 = on and Theme.Text or Theme.TextMuted
+				animTween(sq, { BackgroundColor3 = on and accentCol or Theme.PanelBg }, 0.22)
+				animTween(sqSt, { Color = on and accentCol or Theme.ControlBorder }, 0.22)
+				animTween(st, { Color = on and accentCol or Theme.ControlBorder }, 0.22)
+				animTween(lbl, { TextColor3 = on and Theme.Text or Theme.TextMuted }, 0.22)
+				animTween(btn, { BackgroundColor3 = on and Color3.new(
+					Theme.ControlBg.R * 0.86 + accentCol.R * 0.14,
+					Theme.ControlBg.G * 0.86 + accentCol.G * 0.14,
+					Theme.ControlBg.B * 0.86 + accentCol.B * 0.14
+				) or Theme.ControlBg }, 0.22)
 			end,
 		}
 	end
@@ -7585,6 +7735,20 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 		end
 		local fl = getFlags(p.UserId)
 		tgPriority.SetVisual(fl.Priority); tgWhitelist.SetVisual(fl.Whitelist); tgFriendly.SetVisual(fl.Friendly)
+		do
+			local fc = friendsCache[selectedPlayer.UserId]
+			local allPrio = false
+			if fc and not fc.busy and fc.list and #fc.list > 0 then
+				allPrio = true
+				for _, item in ipairs(fc.list) do
+					if item.plr and item.plr.Parent and not getFlags(item.plr.UserId).Priority then
+						allPrio = false
+						break
+					end
+				end
+			end
+			btnPrioritizeFriends.Text = allPrio and "Unprioritize Friends" or "Prioritize Friends"
+		end
 		btnSpectate.Text = (spectatingPlayer == p) and "Stop Spectating" or "Spectate"
 		local joined = joinTimes[p.UserId] or os.clock()
 		local rej = rejoinCounts[p.UserId] or 0
@@ -7668,6 +7832,29 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 		end)
 	end
 
+	btnUnprioritizeAll.MouseButton1Click:Connect(function()
+		playClickSound()
+		local cleared = 0
+		for _, plr in ipairs(Players:GetPlayers()) do
+			local fl = getFlags(plr.UserId)
+			if fl.Priority then
+				fl.Priority = false
+				AshuraPlayerStore.Set(plr.UserId, fl)
+				cleared += 1
+			end
+		end
+		refreshListVisuals()
+		updatePlayerInfo()
+		spawnClickParticles(particleLayer, btnUnprioritizeAll.AbsolutePosition + btnUnprioritizeAll.AbsoluteSize * 0.5, 6, Color3.fromRGB(226, 108, 108))
+		if cleared > 0 then
+			btnUnprioritizeAll.Text = "Cleared (" .. tostring(cleared) .. ")"
+			AshuraNotify.Show(screenGui, "Priorities Cleared", "Removed Priority from " .. tostring(cleared) .. " player(s) in server.", 4)
+		else
+			btnUnprioritizeAll.Text = "None Set"
+		end
+		task.delay(1.3, function() if btnUnprioritizeAll.Parent then btnUnprioritizeAll.Text = "Unprioritize All" end end)
+	end)
+
 	btnPrioritizeFriends.MouseButton1Click:Connect(function()
 		playClickSound()
 		local p = selectedPlayer
@@ -7675,24 +7862,38 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 		local fc = friendsCache[p.UserId]
 		if not fc or fc.busy or not fc.list or #fc.list == 0 then
 			btnPrioritizeFriends.Text = "No Friends"
-			task.delay(1.2, function() if btnPrioritizeFriends.Parent then btnPrioritizeFriends.Text = "Prioritize Friends" end end)
+			task.delay(1.2, function() if btnPrioritizeFriends.Parent then updatePlayerInfo() end end)
 			return
 		end
+		local allPrio = true
+		for _, item in ipairs(fc.list) do
+			if item.plr and item.plr.Parent and not getFlags(item.plr.UserId).Priority then
+				allPrio = false
+				break
+			end
+		end
+		local targetVal = not allPrio
 		local n = 0
 		for _, item in ipairs(fc.list) do
 			if item.plr and item.plr.Parent then
 				local fl = getFlags(item.plr.UserId)
-				fl.Priority = true
+				fl.Priority = targetVal
+				if targetVal then fl.Whitelist = false; fl.Friendly = false end
 				AshuraPlayerStore.Set(item.plr.UserId, fl)
 				n += 1
 			end
 		end
 		refreshListVisuals()
 		updatePlayerInfo()
-		spawnClickParticles(particleLayer, btnPrioritizeFriends.AbsolutePosition + btnPrioritizeFriends.AbsoluteSize * 0.5, 6, Color3.fromRGB(238, 174, 72))
-		btnPrioritizeFriends.Text = "Prioritized (" .. tostring(n) .. ")"
-		AshuraNotify.Show(screenGui, "Friends Prioritized", tostring(n) .. " friend(s) of " .. p.DisplayName .. " set to Priority.", 4)
-		task.delay(1.4, function() if btnPrioritizeFriends.Parent then btnPrioritizeFriends.Text = "Prioritize Friends" end end)
+		spawnClickParticles(particleLayer, btnPrioritizeFriends.AbsolutePosition + btnPrioritizeFriends.AbsoluteSize * 0.5, 6, targetVal and Color3.fromRGB(238, 174, 72) or Color3.fromRGB(160, 170, 185))
+		if targetVal then
+			btnPrioritizeFriends.Text = "Prioritized (" .. tostring(n) .. ")"
+			AshuraNotify.Show(screenGui, "Friends Prioritized", tostring(n) .. " friend(s) of " .. p.DisplayName .. " set to Priority.", 4)
+		else
+			btnPrioritizeFriends.Text = "Unprioritized (" .. tostring(n) .. ")"
+			AshuraNotify.Show(screenGui, "Friends Unprioritized", "Removed Priority from " .. tostring(n) .. " friend(s) of " .. p.DisplayName .. ".", 4)
+		end
+		task.delay(1.3, function() if btnPrioritizeFriends.Parent then updatePlayerInfo() end end)
 	end)
 
 	-- Spectate / Copy / Fling handlers
