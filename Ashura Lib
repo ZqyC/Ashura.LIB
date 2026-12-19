@@ -4965,6 +4965,17 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 	local toggleKey = opts.ToggleKey or Enum.KeyCode.RightControl
 	local KeybindRegistry: { { id: string, name: string, keyText: () -> string, mode: () -> string, active: () -> boolean } } = {}
 	local rebuildKeybindList: () -> () = function() end
+	local function registerKeybindEntry(entry: { id: string, name: string, keyText: () -> string, mode: () -> string, active: () -> boolean })
+		for i, ex in ipairs(KeybindRegistry) do
+			if ex.id == entry.id then
+				KeybindRegistry[i] = entry
+				rebuildKeybindList()
+				return
+			end
+		end
+		table.insert(KeybindRegistry, entry)
+		rebuildKeybindList()
+	end
 	local function keyToShortName(k: EnumItem?): string
 		if not k then return "none" end
 		local n = k.Name
