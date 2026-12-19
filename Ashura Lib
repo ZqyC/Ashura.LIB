@@ -1,68 +1,4 @@
 --!strict
---[[
-                                                                                                                                                              
-                                                                                                                                                          
-                                                                                                                                                          
-                                                                                                                                                          
-                                                                                                                                                          
-                                                                                                                                                          
-                                                                                                                                                          
-                                                                                                 @@@@@@@@                                                 
-                                                                                              @@@@@@@@@@@@                                                
-                                                                                            @@@@@@@@@@@@@@@                                               
-                                                                                          @@@@@@@@@@@@@@@@@                                               
-                                                                                        @@@@@@@@@@@@@@@@@@@                                               
-                                                                                      @@@@@@@   @@@@@@@@@@@                                               
-                                                                                    @@@@@@@     @@@@@@@@@@                                                
-                                                               @@                 @@@@@@@      @@@@@@@@@@@                      @                         
-                                                          @@@                    @@@@@@        @@@@@@@@@@@                     @@                         
-                                                      @@@@                     @@@@@@         @@@@@@@@@@@                     @@@                         
-                                                   @@@@                       @@@@@@         @@@@@@@@@@@@                     @@@                         
-                                                @@@@@                       @@@@@@           @@@@@@@@@@@                    @@@@@                         
-                                             @@@@@@                        @@@@@@           @@@@@@@@@@@                    @@@@@@@                        
-                                           @@@@@@                        @@@@@@            @@@@@@@@@@@@                 @@@@@@@@@@@@@@                    
-                                         @@@@@@                        @@@@@@@            @@@@@@@@@@@@             @@@@@@@@@@@@@@@@@@                     
-                                        @@@@@                       @@@@@@@@              @@@@@@@@@@@                   @@@@@@@@@                         
-                                      @@@@@@                      @@ @@@@@@              @@@@@@@@@@@@                     @@@@@                           
-                                     @@@@@@                    @@@  @@@@@               @@@@@@@@@@@@                      @@@@                            
-                                     @@@@@                  @@@@   @@@@@                @@@@@@@@@@@                       @@@                             
-                                    @@@@@@              @@@@@@   @@@@@@                @@@@@@@@@@@@                    @@@@@                              
-                                     @@@@@@         @@@@@@@     @@@@@                  @@@@@@@@@@@                  @@@@  @                               
-                                      @@@@@@@@@@@@@@@@@@       @@@@@                  @@@@@@@@@@@                @@@@@                                    
-                                       @@@@@@@@@@@@@          @@@@@                  @@@@@@@@@@@@            @@@@@@@                                      
-                                                            @@@@@                    @@@@@@@@@@@        @@@@@@@@@                                         
-                                                           @@@@@                    @@@@@@@@@@@   @@@@@@@@@@@@                                            
-                                                          @@@@@                    @@@@@@@@@@@@@@@@@@@@@@@                                                
-                                                        @@@@@                     @@@@@@@@@@@@@@@@@@@@                                     @              
-                                                       @@@@@          @@@@@@@@@@@@@@@@@@@@@@@@@@@                                        @@               
-                                                      @@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@                                           @                 
-                                            @@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@                                         @@                  
-                                   @@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@       @@@@@@@@@@@                                        @@@                   
-                             @@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@                   @@@@@@@@@@@@                                       @@@                    
-                         @@@@@@@@@@@@@@@@@@@@@@@@@@@@@                          @@@@@@@@@@@                                      @@@                      
-                     @@@@@@@@@@@@@@@           @@@@@                            @@@@@@@@@@@                                    @@@@                       
-                   @@@@@@@@@@                 @@@@@                            @@@@@@@@@@@                                   @@@@                         
-                  @@@@@@@                   @@@@@@                             @@@@@@@@@@@                                 @@@@@                          
-                   @@@@@                   @@@@@                               @@@@@@@@@@@                               @@@@@@                           
-                                         @@@@@@                                @@@@@@@@@@                              @@@@@@                             
-                                        @@@@@                                 @@@@@@@@@@@                            @@@@@@                               
-                                      @@@@@@                                  @@@@@@@@@@@                          @@@@@@@                                
-          @                         @@@@@@                                    @@@@@@@@@@@                        @@@@@@@                                  
-         @                        @@@@@@@                                     @@@@@@@@@@@                     @@@@@@@@                                    
-        @@                      @@@@@@@                                       @@@@@@@@@@@                   @@@@@@@@                                      
-       @@                     @@@@@@@                                          @@@@@@@@@@@               @@@@@@@@@                                        
-      @@@                  @@@@@@@@@                                           @@@@@@@@@@@@          @@@@@@@@@@@                                          
-      @@@@              @@@@@@@@@                                              @@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@                                            
-      @@@@@         @@@@@@@@@@@                                                 @@@@@@@@@@@@@@@@@@@@@@@@@@@                                               
-      @@@@@@@@@@@@@@@@@@@@@@@                                                    @@@@@@@@@@@@@@@@@@@@@@@@                                                 
-       @@@@@@@@@@@@@@@@@@@                                                         @@@@@@@@@@@@@@@@@@                                                     
-         @@@@@@@@@@@@                                                                 @@@@@@@@@@@                                                         
-                                                                                                                                                          
-                                                                                                                                                          
-                                                                                                                                                          
-                                                                                                                                                          
-                                                                                                                                                          
-]]
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
@@ -1320,6 +1256,16 @@ local function createCharacterPreview(rootGroup: Frame, particleLayer: Frame, wa
 	local PW, PH = 196, 286
 	local GAP = 5
 
+	local cpShadow = create("Frame", {
+		Name = "CharacterPreviewShadow",
+		Size = UDim2.fromOffset(PW, PH),
+		Position = UDim2.fromOffset(-(PW + GAP), 0),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		Visible = false,
+		ZIndex = 3,
+	}, rootGroup)
+	addDropShadow(cpShadow, 14, 0.70)
 	local panel = create("CanvasGroup", {
 		Name = "CharacterPreview",
 		Size = UDim2.fromOffset(PW, PH),
@@ -1332,7 +1278,8 @@ local function createCharacterPreview(rootGroup: Frame, particleLayer: Frame, wa
 	}, rootGroup)
 	local pStroke = attachWaveBorder(panel, waveList, "ShellBorder", 1.0, 1)
 	pStroke.Transparency = 1
-	addDropShadow(panel, 11, 0.74)
+	panel:GetPropertyChangedSignal("Visible"):Connect(function() cpShadow.Visible = panel.Visible end)
+	panel:GetPropertyChangedSignal("Position"):Connect(function() cpShadow.Position = panel.Position end)
 
 	local hdr = create("Frame", { Size = UDim2.new(1, -14, 0, 20), Position = UDim2.fromOffset(7, 4), BackgroundTransparency = 1 }, panel)
 	local hLbl = create("TextLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "Character Preview", TextColor3 = Theme.Text, FontFace = FONT_BOLD, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left }, hdr)
@@ -1518,6 +1465,16 @@ end
 local function createGraphPreviewWindow(rootGroup: Frame, mainShell: Frame, particleLayer: Frame, waveList: { WaveEntry }, connections: { RBXScriptConnection })
 	local PW, PH = 196, 148
 	local GAP = 5
+	local gpShadow = create("Frame", {
+		Name = "GraphPreviewShadow",
+		Size = UDim2.fromOffset(PW, PH),
+		Position = UDim2.fromOffset(-(PW + GAP), mainShell.Size.Y.Offset - PH),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		Visible = false,
+		ZIndex = 3,
+	}, rootGroup)
+	addDropShadow(gpShadow, 14, 0.70)
 	local panel = create("CanvasGroup", {
 		Name = "GraphPreviewWindow",
 		Size = UDim2.fromOffset(PW, PH),
@@ -1530,7 +1487,8 @@ local function createGraphPreviewWindow(rootGroup: Frame, mainShell: Frame, part
 	}, rootGroup)
 	local pStroke = attachWaveBorder(panel, waveList, "ShellBorder", 1.0, 1)
 	pStroke.Transparency = 1
-	addDropShadow(panel, 11, 0.74)
+	panel:GetPropertyChangedSignal("Visible"):Connect(function() gpShadow.Visible = panel.Visible end)
+	panel:GetPropertyChangedSignal("Position"):Connect(function() gpShadow.Position = panel.Position end)
 
 	local hdr = create("Frame", { Size = UDim2.new(1, -14, 0, 20), Position = UDim2.fromOffset(7, 4), BackgroundTransparency = 1 }, panel)
 	local hLbl = create("TextLabel", { Size = UDim2.new(1, -20, 1, 0), BackgroundTransparency = 1, Text = "Graph Preview", TextColor3 = Theme.Text, FontFace = FONT_BOLD, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd }, hdr)
@@ -2561,7 +2519,7 @@ local function runAshuraStartup(ctx: any)
 				Name = "SwordRevealClip",
 				Size = UDim2.fromOffset(0, 220),
 				AnchorPoint = Vector2.new(0, 0.5),
-				Position = UDim2.new(0.5, -530, 0.43, 108),
+				Position = UDim2.new(0.5, -640, 0.43, 108),
 				Rotation = -5,
 				BackgroundTransparency = 1,
 				BorderSizePixel = 0,
@@ -2628,7 +2586,7 @@ local function runAshuraStartup(ctx: any)
 				if IntroConfig.ShowKatana and swordClip.Parent then
 					swordClip.Visible = true
 					TweenService:Create(swordClip, TweenInfo.new(0.52, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
-						Size = UDim2.fromOffset(1060, 220),
+						Size = UDim2.fromOffset(1280, 220),
 						Rotation = 0,
 					}):Play()
 					TweenService:Create(swordRoot, TweenInfo.new(0.52, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
@@ -2665,11 +2623,20 @@ local function runAshuraStartup(ctx: any)
 					end
 				end
 			end
-			TweenService:Create(swordClip, TweenInfo.new(0.75, Enum.EasingStyle.Quart, Enum.EasingDirection.In), {
+			TweenService:Create(swordClip, TweenInfo.new(0.68, Enum.EasingStyle.Quart, Enum.EasingDirection.In), {
 				Size = UDim2.fromOffset(0, 220),
-				Position = UDim2.new(0.5, 530, 0.43, 108),
+				Position = UDim2.new(0.5, 640, 0.43, 108),
 			}):Play()
-			TweenService:Create(logoSc, TweenInfo.new(1.1, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Scale = 0.01 }):Play()
+			-- Wait for wordmark & sword to vanish, then glide A back to center!
+			task.wait(0.78 / spd)
+			local centerTw = TweenService:Create(logoWrap, TweenInfo.new(0.62 / spd, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
+				Position = UDim2.new(0.5, 0, 0.43, 0),
+			})
+			centerTw:Play()
+			centerTw.Completed:Wait()
+			task.wait(0.28 / spd)
+			-- Final smooth fade out of centered A
+			TweenService:Create(logoSc, TweenInfo.new(0.85 / spd, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Scale = 0.01 }):Play()
 
 			if stBlur then
 				local BlurFadeOut = TweenService:Create(stBlur, TweenInfo.new(2.5 / spd, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Size = 0 })
@@ -2769,7 +2736,7 @@ local function runAshuraStartup(ctx: any)
 		local closeSt = sharpStroke(closeBtn, Theme.ControlBorder, 1, 0)
 		local x1 = create("Frame", { Size = UDim2.fromOffset(9, 1), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Rotation = 45, BackgroundColor3 = Theme.TextMuted, BorderSizePixel = 0, ZIndex = 248 }, closeBtn)
 		local x2 = create("Frame", { Size = UDim2.fromOffset(9, 1), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Rotation = -45, BackgroundColor3 = Theme.TextMuted, BorderSizePixel = 0, ZIndex = 248 }, closeBtn)
-		closeBtn.MouseEnter:Connect(function() playHoverSound(); closeSt.Color = Color3.fromRGB(245, 92, 92); x1.BackgroundColor3 = Color3.fromRGB(245, 92, 92); x2.BackgroundColor3 = Color3.fromRGB(245, 92, 92) end)
+		closeBtn.MouseEnter:Connect(function() playHoverSound(); closeSt.Color = Color3.fromRGB(226, 108, 108); x1.BackgroundColor3 = Color3.fromRGB(226, 108, 108); x2.BackgroundColor3 = Color3.fromRGB(226, 108, 108) end)
 		closeBtn.MouseLeave:Connect(function() closeSt.Color = Theme.ControlBorder; x1.BackgroundColor3 = Theme.TextMuted; x2.BackgroundColor3 = Theme.TextMuted end)
 		closeBtn.MouseButton1Click:Connect(function()
 			playClickSound()
@@ -2899,7 +2866,7 @@ local function runAshuraStartup(ctx: any)
 		local timeLbl = makeTile(PAD, 136, HALF, 44, "LOCAL TIME", os.date("%I:%M:%S %p"), Theme.Text)
 		local dateLbl = makeTile(PAD + HALF + 10, 136, CW - HALF - 10, 44, "DATE", os.date("%A, %B %d, %Y"), Theme.Text)
 		makeTile(PAD, 188, HALF, 44, "ENVIRONMENT", getExecName(), ac)
-		local stateLbl = makeTile(PAD + HALF + 10, 188, CW - HALF - 10, 44, "GUI STATUS", "Not loaded", Color3.fromRGB(245, 92, 92))
+		local stateLbl = makeTile(PAD + HALF + 10, 188, CW - HALF - 10, 44, "GUI STATUS", "Not loaded", Color3.fromRGB(226, 108, 108))
 
 		local accCard = create("Frame", {
 			Size = UDim2.fromOffset(HALF, 70),
@@ -2909,7 +2876,7 @@ local function runAshuraStartup(ctx: any)
 			ZIndex = 245,
 		}, ldWin)
 		sharpStroke(accCard, Theme.ControlBorder, 1, 0)
-		create("TextLabel", { Size = UDim2.new(1, -20, 0, 16), Position = UDim2.fromOffset(10, 9), BackgroundTransparency = 1, Text = "Device approved at launch", TextColor3 = ac, FontFace = FONT_BOLD, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 246 }, accCard)
+		create("TextLabel", { Size = UDim2.new(1, -20, 0, 16), Position = UDim2.fromOffset(10, 9), BackgroundTransparency = 1, Text = "User Status", TextColor3 = ac, FontFace = FONT_BOLD, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 246 }, accCard)
 		create("TextLabel", { Size = UDim2.new(1, -20, 0, 14), Position = UDim2.fromOffset(10, 29), BackgroundTransparency = 1, Text = "Roles: Developer", TextColor3 = Theme.TextMuted, FontFace = FONT_REG, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 246 }, accCard)
 		create("TextLabel", { Size = UDim2.new(1, -20, 0, 14), Position = UDim2.fromOffset(10, 46), BackgroundTransparency = 1, Text = "Session verified at login", TextColor3 = Theme.TextDim, FontFace = FONT_REG, TextSize = 10, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 246 }, accCard)
 
@@ -2926,7 +2893,7 @@ local function runAshuraStartup(ctx: any)
 		local selectedCfg: string? = nil
 
 		local cfgBtn = create("TextButton", {
-			Size = UDim2.new(1, -86, 0, 26),
+			Size = UDim2.new(1, -52, 0, 26),
 			Position = UDim2.fromOffset(10, 12),
 			BackgroundColor3 = Theme.ControlBg,
 			BorderSizePixel = 0,
@@ -2940,22 +2907,35 @@ local function runAshuraStartup(ctx: any)
 		}, cfgCard)
 		create("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 18) }, cfgBtn)
 		local cfgSt = sharpStroke(cfgBtn, Theme.ControlBorder, 1, 0)
-		local chev = create("Frame", { Size = UDim2.fromOffset(6, 2), AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, 12, 0.5, 0), BackgroundColor3 = Theme.TextMuted, BorderSizePixel = 0, ZIndex = 248 }, cfgBtn)
+		attachHoverSheen(cfgBtn)
+		local chev = create("Frame", { Size = UDim2.fromOffset(5, 1), AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, 12, 0.5, 0), BackgroundColor3 = Theme.TextMuted, BorderSizePixel = 0, ZIndex = 248 }, cfgBtn)
 
+		-- Circular Refresh icon button
 		local refBtn = create("TextButton", {
-			Size = UDim2.fromOffset(62, 26),
+			Size = UDim2.fromOffset(26, 26),
 			AnchorPoint = Vector2.new(1, 0),
 			Position = UDim2.new(1, -10, 0, 12),
 			BackgroundColor3 = Theme.ControlBg,
 			BorderSizePixel = 0,
-			Text = "Refresh",
-			TextColor3 = Theme.Text,
-			FontFace = FONT_REG,
-			TextSize = 11,
+			Text = "",
 			AutoButtonColor = false,
 			ZIndex = 247,
 		}, cfgCard)
-		local refSt = sharpStroke(refBtn, Theme.ControlBorder, 1, 0)
+		create("UICorner", { CornerRadius = UDim.new(1, 0) }, refBtn)
+		local refSt = create("UIStroke", { Color = Theme.ControlBorder, Thickness = 1, Transparency = 0 }, refBtn)
+		local refRing = create("Frame", { Size = UDim2.fromOffset(11, 11), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 248 }, refBtn)
+		create("UICorner", { CornerRadius = UDim.new(1, 0) }, refRing)
+		local refArc = create("UIStroke", { Color = Theme.TextMuted, Thickness = 1.4, Transparency = 0 }, refRing)
+		create("Frame", { Size = UDim2.fromOffset(4, 4), AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 1, 0, -1), BackgroundColor3 = Theme.ControlBg, BorderSizePixel = 0, ZIndex = 249 }, refRing)
+		local refTip = create("Frame", { Size = UDim2.fromOffset(3, 3), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.86, 0, 0.22, 0), Rotation = 45, BackgroundColor3 = Theme.TextMuted, BorderSizePixel = 0, ZIndex = 250 }, refRing)
+		refBtn.MouseEnter:Connect(function()
+			playHoverSound()
+			refSt.Color = ac; refArc.Color = ac; refTip.BackgroundColor3 = ac
+			TweenService:Create(refRing, TweenInfo.new(0.28, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), { Rotation = refRing.Rotation + 180 }):Play()
+		end)
+		refBtn.MouseLeave:Connect(function()
+			refSt.Color = Theme.ControlBorder; refArc.Color = Theme.TextMuted; refTip.BackgroundColor3 = Theme.TextMuted
+		end)
 
 		local cfgCountLbl = create("TextLabel", {
 			Size = UDim2.new(1, -20, 0, 16),
@@ -3010,13 +2990,14 @@ local function runAshuraStartup(ctx: any)
 			ZIndex = 246,
 		}, ldWin)
 		local loadSt = sharpStroke(loadBtn, Theme.ControlBorder, 1, 0)
+		attachHoverSheen(loadBtn)
 
 		local prepBtn = create("TextButton", {
 			Size = UDim2.fromOffset(BW, 30),
 			Position = UDim2.fromOffset(PAD + BW + 8, 320),
 			BackgroundColor3 = Theme.ControlBg,
 			BorderSizePixel = 0,
-			Text = "Prepare GUI",
+			Text = "Initialize",
 			TextColor3 = Theme.Text,
 			FontFace = FONT_BOLD,
 			TextSize = 12,
@@ -3024,6 +3005,7 @@ local function runAshuraStartup(ctx: any)
 			ZIndex = 246,
 		}, ldWin)
 		local prepSt = attachBorder(prepBtn, "ControlBorder", 1.15, 1)
+		attachHoverSheen(prepBtn)
 
 		local unloadBtn = create("TextButton", {
 			Size = UDim2.fromOffset(CW - (BW * 2 + 16), 30),
@@ -3031,13 +3013,14 @@ local function runAshuraStartup(ctx: any)
 			BackgroundColor3 = Theme.ControlBg,
 			BorderSizePixel = 0,
 			Text = "Unload",
-			TextColor3 = Color3.fromRGB(245, 120, 120),
+			TextColor3 = Color3.fromRGB(226, 118, 118),
 			FontFace = FONT_REG,
 			TextSize = 12,
 			AutoButtonColor = false,
 			ZIndex = 246,
 		}, ldWin)
 		local unlSt = sharpStroke(unloadBtn, Theme.ControlBorder, 1, 0)
+		attachHoverSheen(unloadBtn)
 
 		local logBox = create("Frame", {
 			Size = UDim2.fromOffset(CW, 98),
@@ -3068,17 +3051,21 @@ local function runAshuraStartup(ctx: any)
 			logSeq += 1
 			local ts = os.date("%H:%M:%S")
 			local cHex = col and ("#" .. col:ToHex()) or ("#" .. Theme.TextMuted:ToHex())
-			create("TextLabel", {
+			local lLbl = create("TextLabel", {
 				Size = UDim2.new(1, -6, 0, 14),
 				BackgroundTransparency = 1,
 				RichText = true,
 				Text = string.format('<font color="#6d7688">[%s]</font> <font color="%s">%s</font>', ts, cHex, msg),
+				TextTransparency = 1,
 				FontFace = FONT_REG,
 				TextSize = 11,
 				TextXAlignment = Enum.TextXAlignment.Left,
 				LayoutOrder = logSeq,
 				ZIndex = 247,
 			}, logScroll)
+			TweenService:Create(lLbl, TweenInfo.new(0.28, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
+				TextTransparency = 0,
+			}):Play()
 			task.defer(function()
 				if logScroll and logScroll.Parent then
 					logScroll.CanvasPosition = Vector2.new(0, math.max(0, logScroll.AbsoluteCanvasSize.Y))
@@ -3135,7 +3122,7 @@ local function runAshuraStartup(ctx: any)
 		end
 		rebuildDropdown()
 
-		addLog("Access: Device approved at launch", Color3.fromRGB(82, 224, 138))
+		addLog("User Status: Verified", Color3.fromRGB(82, 224, 138))
 		addLog("Config folder: Ashura.Lib/configs", Theme.TextMuted)
 		addLog("Loader: Ready", Theme.TextMuted)
 
@@ -3177,12 +3164,12 @@ local function runAshuraStartup(ctx: any)
 			stateLbl.Text = "Preparing..."
 			stateLbl.TextColor3 = ac
 			prepBtn.Text = "Preparing..."
-			addLog("Prepare GUI: Initializing interface...", ac)
+			addLog("Initialize: Initializing interface...", ac)
 			task.spawn(function()
 				task.wait(0.45)
-				addLog("Prepare GUI: Building modules & themes", Theme.TextMuted)
+				addLog("Initialize: Building modules & themes", Theme.TextMuted)
 				task.wait(0.45)
-				addLog("Prepare GUI: Ready! Click Load to launch.", Color3.fromRGB(82, 224, 138))
+				addLog("Initialize: Ready! Click Load to launch.", Color3.fromRGB(82, 224, 138))
 				isPreparing = false
 				isPrepared = true
 				stateLbl.Text = "Ready"
@@ -3206,7 +3193,7 @@ local function runAshuraStartup(ctx: any)
 			if isLoadingOut then return end
 			playClickSound()
 			if not isPrepared then
-				addLog("Click 'Prepare GUI' first before loading.", Color3.fromRGB(245, 92, 92))
+				addLog("Click 'Initialize' first before loading.", Color3.fromRGB(226, 108, 108))
 				return
 			end
 			isLoadingOut = true
@@ -3223,7 +3210,7 @@ local function runAshuraStartup(ctx: any)
 			end)
 		end)
 
-		unloadBtn.MouseEnter:Connect(function() playHoverSound(); unlSt.Color = Color3.fromRGB(245, 92, 92) end)
+		unloadBtn.MouseEnter:Connect(function() playHoverSound(); unlSt.Color = Color3.fromRGB(226, 108, 108) end)
 		unloadBtn.MouseLeave:Connect(function() unlSt.Color = Theme.ControlBorder end)
 		unloadBtn.MouseButton1Click:Connect(function()
 			playClickSound()
@@ -3254,15 +3241,19 @@ local function runAshuraStartup(ctx: any)
 		}, stLayer)
 		addCleanShadow(qShadow, 14, 0.72)
 
-		local qCard = create("Frame", {
+		setShadowHostAlpha(qShadow, 1)
+		local qCard = create("CanvasGroup", {
 			Name = "AshuraQuickLoad",
 			Size = UDim2.fromOffset(368, 86),
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.5),
 			BackgroundColor3 = Theme.OuterBg,
 			BorderSizePixel = 0,
+			GroupTransparency = 1,
 			ZIndex = 244,
 		}, stLayer)
+		TweenService:Create(qCard, TweenInfo.new(0.32, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), { GroupTransparency = 0 }):Play()
+		fadeShadowHost(qShadow, 0, 0.32)
 		attachBorder(qCard, "ShellBorder", 1.0, 1)
 		create("Frame", { Size = UDim2.new(1, 0, 0, 2), Position = UDim2.fromOffset(0, 0), BackgroundColor3 = ac, BorderSizePixel = 0, ZIndex = 246 }, qCard)
 		makeCornerBrackets(qCard, ac, 8, 1, 247)
@@ -3332,24 +3323,43 @@ local function runAshuraStartup(ctx: any)
 			ZIndex = 247,
 		}, qTrack)
 
+		local qBarGrad = create("UIGradient", {
+			Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, ac),
+				ColorSequenceKeypoint.new(0.5, Color3.new(1, 1, 1)),
+				ColorSequenceKeypoint.new(1, ac),
+			}),
+			Offset = Vector2.new(-1, 0),
+		}, qFill)
+		task.spawn(function()
+			while qCard.Parent do
+				qBarGrad.Offset = Vector2.new(-1, 0)
+				local sw = TweenService:Create(qBarGrad, TweenInfo.new(0.9, Enum.EasingStyle.Linear), { Offset = Vector2.new(1, 0) })
+				sw:Play(); sw.Completed:Wait()
+			end
+		end)
 		local qSteps = {
-			{ label = "connecting to loader", pct = 0.20, dur = 0.62 },
-			{ label = "verifying session", pct = 0.40, dur = 0.62 },
-			{ label = "loading interface", pct = 0.65, dur = 0.68 },
-			{ label = "scanning configs", pct = 0.85, dur = 0.62 },
-			{ label = "ready", pct = 1.00, dur = 0.55 },
+			{ label = "connecting to loader", pct = 0.20, min = 32, max = 72 },
+			{ label = "verifying session", pct = 0.44, min = 35, max = 82 },
+			{ label = "loading interface", pct = 0.68, min = 40, max = 88 },
+			{ label = "scanning configs", pct = 0.88, min = 28, max = 68 },
+			{ label = "ready", pct = 1.00, min = 24, max = 48 },
 		}
 		task.spawn(function()
 			for i, st in ipairs(qSteps) do
 				if not qCard.Parent then return end
+				local dur = math.random(st.min, st.max) / 100
 				qCount.Text = tostring(i) .. "/5"
 				qStep.Text = st.label
-				TweenService:Create(qFill, TweenInfo.new(st.dur, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
+				TweenService:Create(qFill, TweenInfo.new(dur, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
 					Size = UDim2.new(st.pct, 0, 1, 0),
 				}):Play()
-				task.wait(st.dur + 0.05)
+				task.wait(dur + math.random(4, 14) / 100)
 			end
 			task.wait(0.18)
+			fadeShadowHost(qShadow, 1, 0.28)
+			local fout = TweenService:Create(qCard, TweenInfo.new(0.28, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { GroupTransparency = 1 })
+			fout:Play(); fout.Completed:Wait()
 			removeWaveRefs(qCard)
 			if qCard and qCard.Parent then qCard:Destroy() end
 			if qShadow and qShadow.Parent then qShadow:Destroy() end
@@ -3560,8 +3570,8 @@ local function runAshuraStartup(ctx: any)
 				end)
 			else
 				statusLbl.Text = "invalid credentials"
-				statusLbl.TextColor3 = Color3.fromRGB(245, 92, 92)
-				lgBorder.Color = Color3.fromRGB(245, 92, 92)
+				statusLbl.TextColor3 = Color3.fromRGB(226, 108, 108)
+				lgBorder.Color = Color3.fromRGB(226, 108, 108)
 				task.spawn(shakeCard)
 				task.delay(0.95, function()
 					if lgBorder and lgBorder.Parent then lgBorder.Color = Theme.ShellBorder end
@@ -3878,7 +3888,7 @@ local function buildAshuraConsole(ctx: any): (boolean, boolean?) -> ()
 	local x1 = create("Frame", { Size = UDim2.fromOffset(9, 1), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Rotation = 45, BackgroundColor3 = Theme.TextMuted, BorderSizePixel = 0, ZIndex = 24 }, closeBtn)
 	local x2 = create("Frame", { Size = UDim2.fromOffset(9, 1), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Rotation = -45, BackgroundColor3 = Theme.TextMuted, BorderSizePixel = 0, ZIndex = 24 }, closeBtn)
 	attachHoverSheen(closeBtn)
-	closeBtn.MouseEnter:Connect(function() playHoverSound(); cSt.Color = Color3.fromRGB(245, 92, 92); x1.BackgroundColor3 = Color3.fromRGB(245, 92, 92); x2.BackgroundColor3 = Color3.fromRGB(245, 92, 92) end)
+	closeBtn.MouseEnter:Connect(function() playHoverSound(); cSt.Color = Color3.fromRGB(226, 108, 108); x1.BackgroundColor3 = Color3.fromRGB(226, 108, 108); x2.BackgroundColor3 = Color3.fromRGB(226, 108, 108) end)
 	closeBtn.MouseLeave:Connect(function() cSt.Color = Theme.ControlBorder; x1.BackgroundColor3 = Theme.TextMuted; x2.BackgroundColor3 = Theme.TextMuted end)
 
 	-- Draggable header
@@ -3911,7 +3921,7 @@ local function buildAshuraConsole(ctx: any): (boolean, boolean?) -> ()
 	-- Inner layout constants
 	local PAD = 12
 	local BW = math.floor((CW - PAD * 2 - 8) / 2)
-	local ERR_COL = Color3.fromRGB(245, 92, 92)
+	local ERR_COL = Color3.fromRGB(226, 108, 108)
 	local WARN_COL = Color3.fromRGB(242, 201, 76)
 
 	-- Subtle Controls label
@@ -4186,6 +4196,239 @@ local function buildAshuraConsole(ctx: any): (boolean, boolean?) -> ()
 end
 
 -- ---------------------------------------------------------------------------
+-- v8.0 Global Subsystems: Cursor Style, Persistent Player Flags,
+-- Menu Appearances (Blur/Snow/Rain), and Duplicate Session Warning Modal
+-- ---------------------------------------------------------------------------
+local CursorConfig = {
+	Style = "Cross",        -- "Cross", "Default", "Dot", "Ring"
+	AnimMode = "Static",    -- "Static", "Wave", "Rainbow", "Pulse"
+	CustomColor = nil :: Color3?,
+}
+
+local AshuraPlayerStore = {
+	Path = "Ashura.Lib/players.cfg",
+	Data = {} :: { [string]: { Priority: boolean, Whitelist: boolean, Friendly: boolean } },
+}
+function AshuraPlayerStore.Load()
+	local raw: string? = nil
+	pcall(function()
+		if readfile then
+			local r = readfile(AshuraPlayerStore.Path)
+			if type(r) == "string" then raw = r end
+		end
+	end)
+	if raw and raw ~= "" then
+		local ok, dec = pcall(function() return HttpService:JSONDecode(raw) end)
+		if ok and type(dec) == "table" then
+			AshuraPlayerStore.Data = dec
+		end
+	end
+end
+function AshuraPlayerStore.Save()
+	pcall(function() AshuraConfig.InitFolders() end)
+	local ok, enc = pcall(function() return HttpService:JSONEncode(AshuraPlayerStore.Data) end)
+	if ok and type(enc) == "string" then
+		pcall(function()
+			if writefile then writefile(AshuraPlayerStore.Path, enc) end
+		end)
+	end
+end
+function AshuraPlayerStore.Set(uid: number, flags: { Priority: boolean, Whitelist: boolean, Friendly: boolean })
+	local k = tostring(uid)
+	if flags.Priority or flags.Whitelist or flags.Friendly then
+		AshuraPlayerStore.Data[k] = {
+			Priority = flags.Priority == true,
+			Whitelist = flags.Whitelist == true,
+			Friendly = flags.Friendly == true,
+		}
+	else
+		AshuraPlayerStore.Data[k] = nil
+	end
+	AshuraPlayerStore.Save()
+end
+function AshuraPlayerStore.Get(uid: number): { Priority: boolean, Whitelist: boolean, Friendly: boolean }?
+	return AshuraPlayerStore.Data[tostring(uid)]
+end
+function AshuraPlayerStore.PlayJoinAlert()
+	task.spawn(function()
+		pcall(function()
+			local snd = Instance.new("Sound")
+			snd.SoundId = "rbxassetid://247824088"
+			snd.Volume = math.clamp((AnimConfig.AudioVolume or 0.35) * 1.4, 0.2, 1.0)
+			snd.Parent = SoundService
+			snd:Play()
+			snd.Ended:Connect(function() pcall(function() snd:Destroy() end) end)
+			task.delay(15, function() if snd.Parent then pcall(function() snd:Destroy() end) end end)
+		end)
+	end)
+end
+AshuraPlayerStore.Load()
+
+local AshuraAppearances = {
+	BlurEnabled = false,
+	SnowEnabled = false,
+	RainEnabled = false,
+	BlurObj = nil :: BlurEffect?,
+	Layer = nil :: Frame?,
+	Conn = nil :: RBXScriptConnection?,
+	Drops = {} :: { { f: Frame, vx: number, vy: number, kind: string } },
+}
+function AshuraAppearances.EnsureLayer(sg: ScreenGui)
+	if AshuraAppearances.Layer and AshuraAppearances.Layer.Parent then return AshuraAppearances.Layer end
+	local l = create("Frame", {
+		Name = "AshuraAppearanceFX",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		ClipsDescendants = true,
+		ZIndex = 0,
+	}, sg)
+	AshuraAppearances.Layer = l
+	return l
+end
+function AshuraAppearances.SyncBlur(visible: boolean)
+	local want = AshuraAppearances.BlurEnabled and visible
+	if want then
+		if not AshuraAppearances.BlurObj or not AshuraAppearances.BlurObj.Parent then
+			local b = Instance.new("BlurEffect")
+			b.Name = "AshuraMenuBlur"
+			b.Size = 0
+			b.Parent = Lighting
+			AshuraAppearances.BlurObj = b
+		end
+		TweenService:Create(AshuraAppearances.BlurObj, TweenInfo.new(0.28, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), { Size = 16 }):Play()
+	else
+		if AshuraAppearances.BlurObj and AshuraAppearances.BlurObj.Parent then
+			local b = AshuraAppearances.BlurObj
+			local tw = TweenService:Create(b, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Size = 0 })
+			tw:Play()
+			tw.Completed:Connect(function()
+				if not (AshuraAppearances.BlurEnabled and visible) and b.Parent then b:Destroy() end
+			end)
+		end
+	end
+end
+function AshuraAppearances.RebuildParticles(sg: ScreenGui)
+	local l = AshuraAppearances.EnsureLayer(sg)
+	for _, d in ipairs(AshuraAppearances.Drops) do
+		if d.f and d.f.Parent then d.f:Destroy() end
+	end
+	table.clear(AshuraAppearances.Drops)
+	if AshuraAppearances.Conn then AshuraAppearances.Conn:Disconnect(); AshuraAppearances.Conn = nil end
+
+	if AshuraAppearances.SnowEnabled then
+		for _ = 1, 52 do
+			local sz = math.random(2, 5)
+			local f = create("Frame", {
+				Size = UDim2.fromOffset(sz, sz),
+				Position = UDim2.fromScale(math.random(), math.random()),
+				BackgroundColor3 = Color3.fromRGB(238, 244, 255),
+				BackgroundTransparency = math.random(18, 52) / 100,
+				BorderSizePixel = 0,
+				ZIndex = 0,
+			}, l)
+			create("UICorner", { CornerRadius = UDim.new(1, 0) }, f)
+			table.insert(AshuraAppearances.Drops, { f = f, vx = (math.random(-12, 12)) / 1000, vy = math.random(35, 95) / 1000, kind = "snow" })
+		end
+	end
+	if AshuraAppearances.RainEnabled then
+		for _ = 1, 64 do
+			local f = create("Frame", {
+				Size = UDim2.fromOffset(1, math.random(12, 24)),
+				Position = UDim2.fromScale(math.random(), math.random()),
+				Rotation = 12,
+				BackgroundColor3 = Color3.fromRGB(165, 200, 255),
+				BackgroundTransparency = math.random(42, 72) / 100,
+				BorderSizePixel = 0,
+				ZIndex = 0,
+			}, l)
+			table.insert(AshuraAppearances.Drops, { f = f, vx = -0.09, vy = math.random(42, 82) / 100, kind = "rain" })
+		end
+	end
+	if #AshuraAppearances.Drops > 0 then
+		AshuraAppearances.Conn = RunService.RenderStepped:Connect(function(dt)
+			if not l.Parent then return end
+			for _, d in ipairs(AshuraAppearances.Drops) do
+				local nx = d.f.Position.X.Scale + d.vx * dt
+				local ny = d.f.Position.Y.Scale + d.vy * dt
+				if ny > 1.05 then ny = -0.05; nx = math.random() end
+				if nx < -0.05 then nx = 1.05 elseif nx > 1.05 then nx = -0.05 end
+				d.f.Position = UDim2.fromScale(nx, ny)
+			end
+		end)
+	end
+end
+
+local function checkAshuraDuplicateSession(): boolean
+	local env: any = (getgenv and getgenv()) or _G
+	local prev = env._AshuraActiveSession
+	if not prev or prev.Destroyed then return true end
+
+	-- Play error audio (full length)
+	task.spawn(function()
+		pcall(function()
+			local snd = Instance.new("Sound")
+			snd.SoundId = "rbxassetid://80099403859001"
+			snd.Volume = 0.65
+			snd.Parent = SoundService
+			snd:Play()
+			snd.Ended:Connect(function() pcall(function() snd:Destroy() end) end)
+			task.delay(8, function() if snd.Parent then pcall(function() snd:Destroy() end) end end)
+		end)
+	end)
+
+	local parentGui = (gethui and gethui()) or game:GetService("CoreGui") or LocalPlayer:WaitForChild("PlayerGui")
+	local mGui = create("ScreenGui", { Name = "AshuraDupWarning", ResetOnSpawn = false, DisplayOrder = 999, IgnoreGuiInset = true }, parentGui)
+	local blur = Instance.new("BlurEffect")
+	blur.Name = "AshuraDupBlur"
+	blur.Size = 0
+	blur.Parent = Lighting
+	TweenService:Create(blur, TweenInfo.new(0.28, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), { Size = 20 }):Play()
+
+	local sh = create("Frame", { Size = UDim2.fromOffset(390, 152), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), BackgroundTransparency = 1, BorderSizePixel = 0 }, mGui)
+	addDropShadow(sh, 14, 0.72)
+	local card = create("CanvasGroup", { Size = UDim2.fromOffset(390, 152), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), BackgroundColor3 = Theme.OuterBg, BorderSizePixel = 0, GroupTransparency = 1 }, mGui)
+	sharpStroke(card, Color3.fromRGB(226, 108, 108), 1, 0.1)
+	create("Frame", { Size = UDim2.new(1, 0, 0, 2), BackgroundColor3 = Color3.fromRGB(226, 108, 108), BorderSizePixel = 0 }, card)
+	TweenService:Create(card, TweenInfo.new(0.26, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), { GroupTransparency = 0 }):Play()
+
+	create("TextLabel", { Size = UDim2.new(1, -28, 0, 22), Position = UDim2.fromOffset(14, 14), BackgroundTransparency = 1, Text = "Warning: Session Already Running", TextColor3 = Color3.fromRGB(240, 120, 120), FontFace = FONT_BOLD, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left }, card)
+	create("TextLabel", { Size = UDim2.new(1, -28, 0, 38), Position = UDim2.fromOffset(14, 42), BackgroundTransparency = 1, Text = "Are you sure you want to run Ashura.Lib again? Choose an action below.", TextColor3 = Theme.TextMuted, FontFace = FONT_REG, TextSize = 11, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left }, card)
+
+	local row = create("Frame", { Size = UDim2.new(1, -28, 0, 30), Position = UDim2.fromOffset(14, 102), BackgroundTransparency = 1 }, card)
+	create("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, row)
+
+	local choice: string? = nil
+	local function mkBtn(label: string, ord: number, col: Color3, val: string)
+		local b = create("TextButton", { Size = UDim2.new(0.333, -4, 1, 0), BackgroundColor3 = Theme.ControlBg, BorderSizePixel = 0, Text = label, TextColor3 = col, FontFace = FONT_BOLD, TextSize = 10, AutoButtonColor = false, LayoutOrder = ord }, row)
+		sharpStroke(b, Theme.ControlBorder, 1, 0)
+		attachHoverSheen(b)
+		b.MouseButton1Click:Connect(function() choice = val end)
+	end
+	mkBtn("Close Last Session", 1, Color3.fromRGB(226, 108, 108), "close")
+	mkBtn("Override New", 2, Theme.AccentSoft, "override")
+	mkBtn("Cancel", 3, Theme.TextMuted, "cancel")
+
+	repeat task.wait(0.05) until choice ~= nil
+	TweenService:Create(blur, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Size = 0 }):Play()
+	local fout = TweenService:Create(card, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { GroupTransparency = 1 })
+	fout:Play(); fout.Completed:Wait()
+	pcall(function() blur:Destroy() end)
+	pcall(function() mGui:Destroy() end)
+
+	if choice == "close" then
+		pcall(function() prev:Destroy() end)
+		env._AshuraActiveSession = nil
+		return false
+	elseif choice == "override" then
+		pcall(function() prev:Destroy() end)
+		env._AshuraActiveSession = nil
+		return true
+	end
+	return false
+end
+
+-- ---------------------------------------------------------------------------
 -- Built-in Full Settings Tab (auto-populated whenever a "Settings" tab is created)
 -- Includes: Session Info, Configuration, Menu, Background Visuals, Theming,
 -- Theme Config, Intro Customization & Replay, and UI Settings.
@@ -4211,8 +4454,8 @@ local function populateAshuraSettings(SettingsTab: any, Window: any)
 	local selectedInfo: { string } = { "Game Name" }
 	local function refreshTopInfo()
 		local parts = {}
-		for _, k in ipairs(infoOrder) do
-			if table.find(selectedInfo, k) then
+		for _, k in ipairs(selectedInfo) do
+			if infoMap[k] then
 				table.insert(parts, k .. ": " .. infoMap[k])
 			end
 		end
@@ -4223,7 +4466,18 @@ local function populateAshuraSettings(SettingsTab: any, Window: any)
 		showTopBar = v; refreshTopInfo()
 	end })
 	SessionSec:AddList({ Options = infoOrder, Multi = true, Height = 84, Callback = function(sel)
-		if typeof(sel) == "table" then selectedInfo = sel :: { string } end
+		if typeof(sel) == "table" then
+			local newSet: { [string]: boolean } = {}
+			for _, item in ipairs(sel :: { string }) do newSet[item] = true end
+			local ordered: { string } = {}
+			for _, k in ipairs(selectedInfo) do
+				if newSet[k] then table.insert(ordered, k); newSet[k] = nil end
+			end
+			for _, item in ipairs(sel :: { string }) do
+				if newSet[item] then table.insert(ordered, item); newSet[item] = nil end
+			end
+			selectedInfo = ordered
+		end
 		refreshTopInfo()
 	end })
 	task.defer(refreshTopInfo)
@@ -4406,6 +4660,32 @@ local function populateAshuraSettings(SettingsTab: any, Window: any)
 	IntroSec:AddSlider({ Text = "Intro Speed", Min = 0.5, Max = 2.0, Default = IntroConfig.Speed, Step = 0.1, Decimals = 1, Suffix = "x", Callback = function(v) IntroConfig.Speed = v end })
 	IntroSec:AddButton({ Text = "Replay Intro", Tooltip = "Replays the intro sequence live with your current customizations.", Callback = function() Window.ReplayIntro() end })
 
+	local CursorSec = SettingsTab:AddSection("Cursor Style", "Left")
+	CursorSec:AddDropdown({ Text = "Cursor Shape", Options = { "Cross", "Default", "Dot", "Ring" }, Default = "Cross", Callback = function(v)
+		CursorConfig.Style = tostring(v)
+		if Window.SyncCursor then Window.SyncCursor() end
+	end })
+	CursorSec:AddDropdown({ Text = "Cursor Animation", Options = { "Static", "Wave", "Rainbow", "Pulse" }, Default = "Static", Callback = function(v)
+		CursorConfig.AnimMode = tostring(v)
+	end })
+	CursorSec:AddColorPicker({ Text = "Cursor Color", Default = Color3.fromRGB(246, 248, 255), Callback = function(col)
+		CursorConfig.CustomColor = col
+	end })
+
+	local AppSec = SettingsTab:AddSection("Menu Appearances", "Right")
+	AppSec:AddToggle({ Flag = "app_blur", Text = "Blurred Background", Default = false, Tooltip = "Blurs the full screen behind the GUI while open.", Callback = function(v)
+		AshuraAppearances.BlurEnabled = v
+		AshuraAppearances.SyncBlur(v)
+	end })
+	AppSec:AddToggle({ Flag = "app_snow", Text = "Snow Effects", Default = false, Tooltip = "Animated falling snow across the screen behind the GUI.", Callback = function(v)
+		AshuraAppearances.SnowEnabled = v
+		if Window._screenGui then AshuraAppearances.RebuildParticles(Window._screenGui) end
+	end })
+	AppSec:AddToggle({ Flag = "app_rain", Text = "Rain Effects", Default = false, Tooltip = "Animated falling rain streaks across the screen behind the GUI.", Callback = function(v)
+		AshuraAppearances.RainEnabled = v
+		if Window._screenGui then AshuraAppearances.RebuildParticles(Window._screenGui) end
+	end })
+
 	local UISec = SettingsTab:AddSection("UI Settings", "Right")
 	local menuBindListen = false
 	local mbConn: RBXScriptConnection? = nil
@@ -4454,6 +4734,10 @@ end
 local Library = {}
 
 function Library.CreateWindow(options: { Title: string?, Build: string?, Size: Vector2?, ToggleKey: Enum.KeyCode?, Startup: any? })
+	if not checkAshuraDuplicateSession() then
+		local dummy: any = { Destroy = function() end, AddTab = function() return {} end, AddSettingsTab = function() return {} end }
+		return dummy
+	end
 	local opts = options or {}
 	local titleText = opts.Title or "Ashura.Lib"
 	local buildText = opts.Build or "v3.0"
@@ -5651,6 +5935,11 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 
 	local Window = {}
 	Window.Flags = { Get = FlagGetters, Set = FlagSetters }
+	Window._screenGui = screenGui
+	do
+		local env: any = (getgenv and getgenv()) or _G
+		env._AshuraActiveSession = Window
+	end
 	Window.SyncCursor = function() syncCursor(rootGroup.Visible) end
 	Window.SyncMovement = function() syncMovementBind(rootGroup.Visible) end
 	Window.SetTopInfo = setTopInfo
@@ -6444,23 +6733,65 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 			local Section = buildControlsAPI(body, sectionTitle)
 			function Section:AddSubTabs(tabNames: { string })
 				local bar = create("Frame", { Size = UDim2.new(1, 0, 0, 20), BackgroundTransparency = 1, LayoutOrder = 0 }, body)
-				local pages, tabBtns = {}, {}
+				local pages, wraps, tabBtns = {}, {}, {}
 				local count = math.max(#tabNames, 1)
+				local curSub: string? = nil
+				local subTok = 0
 				local function pick(name: string)
-					for n, pg in pairs(pages) do pg.Visible = (n == name) end
-					for n, tb in pairs(tabBtns) do local on = (n == name); animTween(tb.lbl, { TextColor3 = on and Theme.Text or Theme.TextDim }, 0.12); tb.line.Visible = on end
+					if curSub == name then return end
+					local prev = curSub
+					curSub = name; subTok += 1
+					local tk = subTok
+					local fOut = (AnimConfig.TransitionStyle == "None") and 0.01 or 0.08
+					local fIn  = (AnimConfig.TransitionStyle == "None") and 0.01 or 0.16
+					for n, tb in pairs(tabBtns) do
+						local on = (n == name)
+						animTween(tb.lbl, { TextColor3 = on and Theme.Text or Theme.TextDim }, 0.14)
+						tb.line.Visible = on
+						local w = wraps[n]
+						local pg = pages[n]
+						if on then
+							w.GroupTransparency = 1
+							w.Position = UDim2.fromOffset(0, 5)
+							w.Visible = true
+							pg.Visible = true
+							TweenService:Create(w, TweenInfo.new(fIn, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
+								GroupTransparency = 0,
+								Position = UDim2.fromOffset(0, 0),
+							}):Play()
+						elseif n == prev and w.Visible then
+							local tw = TweenService:Create(w, TweenInfo.new(fOut, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+								GroupTransparency = 1,
+								Position = UDim2.fromOffset(0, -3),
+							})
+							tw:Play()
+							tw.Completed:Connect(function()
+								if subTok == tk or curSub ~= n then
+									w.Visible = false
+									pg.Visible = false
+								end
+							end)
+						else
+							w.Visible = false
+							pg.Visible = false
+							w.GroupTransparency = 1
+						end
+					end
 				end
 				local holder = create("Frame", { Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, LayoutOrder = 1 }, body)
 				for i, n in ipairs(tabNames) do
 					local tb = create("TextButton", { Size = UDim2.new(1 / count, 0, 1, 0), Position = UDim2.new((i - 1) / count, 0, 0, 0), BackgroundTransparency = 1, Text = "", AutoButtonColor = false }, bar)
 					local lbl = create("TextLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = n, TextColor3 = Theme.TextDim, FontFace = FONT_REG, TextSize = 10 }, tb)
 					local line = create("Frame", { Size = UDim2.new(1, -6, 0, 1), AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, 0), BackgroundColor3 = Theme.Accent, BorderSizePixel = 0, Visible = false }, tb)
+					attachHoverSheen(tb)
 					onThemeChange(function() line.BackgroundColor3 = Theme.Accent end)
 					tabBtns[n] = { lbl = lbl, line = line }
-					local pg = create("Frame", { Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, Visible = false }, holder)
+					local w = create("CanvasGroup", { Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, GroupTransparency = 1, Visible = false }, holder)
+					local pg = create("Frame", { Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, Visible = false }, w)
 					create("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 7) }, pg)
+					wraps[n] = w
 					pages[n] = pg
-					tb.MouseButton1Click:Connect(function() pick(n) end)
+					tb.MouseButton1Click:Connect(function() playClickSound(); pick(n) end)
 				end
 				if tabNames[1] then pick(tabNames[1]) end
 				local out = {}; for _, n in ipairs(tabNames) do out[n] = buildControlsAPI(pages[n], sectionTitle) end
@@ -6661,27 +6992,11 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 		ZIndex = 16,
 	}, plRight)
 	local plVpStroke = sharpStroke(plVpBox, Theme.ControlBorder, 1, 0)
-	local plVpTitle = create("TextLabel", {
-		Size = UDim2.new(1, -14, 0, 16),
-		Position = UDim2.fromOffset(8, 3),
-		BackgroundTransparency = 1,
-		Text = "Avatar Preview",
-		TextColor3 = Theme.Text,
-		FontFace = FONT_BOLD,
-		TextSize = 11,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		ZIndex = 18,
-	}, plVpBox)
-	local plVpDiv = create("Frame", {
-		Size = UDim2.new(1, -12, 0, 1),
-		Position = UDim2.fromOffset(6, 20),
-		BackgroundColor3 = Theme.ControlBorder,
-		BorderSizePixel = 0,
-		ZIndex = 17,
-	}, plVpBox)
+	local plVpTitle = create("TextLabel", { Size = UDim2.fromOffset(0, 0), Visible = false, BackgroundTransparency = 1, Text = "" }, plVpBox)
+	local plVpDiv = create("Frame", { Size = UDim2.fromOffset(0, 0), Visible = false, BackgroundTransparency = 1 }, plVpBox)
 	local plViewport = create("ViewportFrame", {
-		Size = UDim2.new(1, -2, 1, -23),
-		Position = UDim2.fromOffset(1, 22),
+		Size = UDim2.new(1, -2, 1, -2),
+		Position = UDim2.fromOffset(1, 1),
 		BackgroundTransparency = 1,
 		Ambient = Color3.fromRGB(165, 175, 195),
 		LightColor = Color3.new(1, 1, 1),
@@ -6709,10 +7024,26 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 
 	local function getFlags(uid: number)
 		if not playerFlags[uid] then
-			playerFlags[uid] = { Priority = false, Whitelist = false, Friendly = false }
+			local saved = AshuraPlayerStore.Get(uid)
+			if saved then
+				playerFlags[uid] = { Priority = saved.Priority == true, Whitelist = saved.Whitelist == true, Friendly = saved.Friendly == true }
+			else
+				playerFlags[uid] = { Priority = false, Whitelist = false, Friendly = false }
+			end
 		end
 		return playerFlags[uid]
 	end
+	table.insert(connections, Players.PlayerAdded:Connect(function(plr)
+		local saved = AshuraPlayerStore.Get(plr.UserId)
+		if saved and (saved.Priority or saved.Whitelist or saved.Friendly) then
+			local tags = {}
+			if saved.Priority then table.insert(tags, "Priority") end
+			if saved.Whitelist then table.insert(tags, "Whitelist") end
+			if saved.Friendly then table.insert(tags, "Friendly") end
+			AshuraNotify.Show(screenGui, "Tagged Player Joined", plr.DisplayName .. " (@" .. plr.Name .. ") - " .. table.concat(tags, ", "), 6)
+			AshuraPlayerStore.PlayJoinAlert()
+		end
+	end))
 
 	-- 3 Toggle Checkboxes: Priority, Whitelist, Friendly
 	local tagRow = create("Frame", {
@@ -6738,7 +7069,7 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 		local sqSt = sharpStroke(sq, Theme.ControlBorder, 1, 0)
 		local lbl = create("TextLabel", { Size = UDim2.new(1, -20, 1, 0), Position = UDim2.fromOffset(18, 0), BackgroundTransparency = 1, Text = label, TextColor3 = Theme.TextMuted, FontFace = FONT_REG, TextSize = 10, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 18 }, btn)
 		attachHoverSheen(btn)
-		btn.MouseButton1Click:Connect(function() playClickSound(); onClick() end)
+		btn.MouseButton1Click:Connect(function() playClickSound(); spawnClickParticles(particleLayer, btn.AbsolutePosition + btn.AbsoluteSize * 0.5, 5); onClick() end)
 		return {
 			btn = btn, st = st, sq = sq, sqSt = sqSt, lbl = lbl, col = accentCol,
 			SetVisual = function(on: boolean)
@@ -6751,22 +7082,25 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 	end
 
 	local refreshListVisuals: () -> () = function() end
-	local tgPriority = makeTagToggle("Priority", Color3.fromRGB(245, 92, 92), 1, function()
+	local tgPriority = makeTagToggle("Priority", Color3.fromRGB(226, 108, 108), 1, function()
 		if not selectedPlayer then return end
 		local fl = getFlags(selectedPlayer.UserId)
 		fl.Priority = not fl.Priority
+		AshuraPlayerStore.Set(selectedPlayer.UserId, fl)
 		refreshListVisuals()
 	end)
 	local tgWhitelist = makeTagToggle("Whitelist", Color3.fromRGB(82, 224, 138), 2, function()
 		if not selectedPlayer then return end
 		local fl = getFlags(selectedPlayer.UserId)
 		fl.Whitelist = not fl.Whitelist
+		AshuraPlayerStore.Set(selectedPlayer.UserId, fl)
 		refreshListVisuals()
 	end)
 	local tgFriendly = makeTagToggle("Friendly", Color3.fromRGB(88, 198, 255), 3, function()
 		if not selectedPlayer then return end
 		local fl = getFlags(selectedPlayer.UserId)
 		fl.Friendly = not fl.Friendly
+		AshuraPlayerStore.Set(selectedPlayer.UserId, fl)
 		refreshListVisuals()
 	end)
 
@@ -7086,7 +7420,7 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 			info.btn.BackgroundColor3 = sel and Theme.ControlBg or Theme.PanelBg
 			info.st.Color = sel and Theme.Accent or Theme.ControlBorder
 			info.lbl.TextColor3 = sel and Theme.Text or Theme.TextMuted
-			if fl and fl.Priority then info.dot.BackgroundColor3 = Color3.fromRGB(245, 92, 92); info.dot.BackgroundTransparency = 0
+			if fl and fl.Priority then info.dot.BackgroundColor3 = Color3.fromRGB(226, 108, 108); info.dot.BackgroundTransparency = 0
 			elseif fl and fl.Whitelist then info.dot.BackgroundColor3 = Color3.fromRGB(82, 224, 138); info.dot.BackgroundTransparency = 0
 			elseif fl and fl.Friendly then info.dot.BackgroundColor3 = Color3.fromRGB(88, 198, 255); info.dot.BackgroundTransparency = 0
 			else info.dot.BackgroundTransparency = 1 end
@@ -7874,5 +8208,9 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 
 	return Window
 end
-AshuraLog("Ashura.Lib v7.0 loaded", "accent")
+
+-- ---------------------------------------------------------------------------
+-- Export Ashura.Lib (load via require(...) or loadstring(game:HttpGet(...))())
+-- ---------------------------------------------------------------------------
+AshuraLog("Ashura.Lib v8.0 loaded", "accent")
 return Library
