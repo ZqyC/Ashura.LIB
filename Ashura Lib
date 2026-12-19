@@ -1,18 +1,4 @@
 --!strict
---[[
-	Ashura.Lib (v3.0) - Single-File Roblox UI Library
-	Drop into ONE LocalScript inside StarterPlayerScripts and press Play.
-	Toggle Key: RightControl
-
-	What's fixed & added in v2.0:
-	- Fixed TopInfoBar slanted right-edge trapezoid with crisp scanline wedge & generous text padding (zero clipping/bleed)
-	- Enlarged & richly detailed procedural Revolver icon with slower, smoother reload animation
-	- Detailed Gothic chrome Crosshair cursor (pure static black outlines + wing crossbars + pulsing center pip)
-	- NEW Theme Background Visuals inside MainWindow (auto-stretches on resize with zero gaps):
-	  None, Snowflakes, Stars, Plasma Lines, Flames, Wave Lines, Damascus,
-	  Katana Girl (Dark) [76543986268012], Katana Girl 2 [17427136216], Katana Girl (White) [7000042250], Rain
-]]
-
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
