@@ -4989,6 +4989,9 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 	local particleLayer = create("Frame", { Name = "AshuraParticles", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 90 }, screenGui)
 	local waveList: { any } = {}
 	local connections: { RBXScriptConnection } = {}
+	local tabOrder: { string } = {}
+	local tabData: { [string]: any } = {}
+	local activeTab: string? = nil
 	local glowLines: { any } = {}
 	local iconAnims: { any } = {}
 	local FlagGetters: { [string]: () -> any } = {}
@@ -5074,33 +5077,12 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 		end
 	end
 
-	local function syncCursor(guiOpen: boolean, instant: boolean?)
+	local function syncCursor(guiOpen: boolean, _instant: boolean?)
 		local style = CursorConfig.Style or "Cross"
 		local useCustom = guiOpen and AnimConfig.CustomCursor and style ~= "Default"
-		local styleChanged = cursorSys.ApplyStyle(style)
-		if styleChanged then cursorAlphaSnap = nil end
-		cursorToken += 1
-		local tk = cursorToken
+		cursorSys.ApplyStyle(style)
 		pcall(function() UserInputService.MouseIconEnabled = not useCustom end)
-		local dur = (instant or AnimConfig.TransitionStyle == "None") and 0.01 or 0.18
-		if useCustom then
-			cursorRoot.Visible = true
-			if dur <= 0.02 or styleChanged then
-				cursorAlphaSnap = captureAlphaMap(cursorRoot)
-				for _, e in ipairs(cursorAlphaSnap) do if e.inst.Parent then pcall(function() (e.inst :: any)[e.prop] = e.val end) end end
-			else
-				if not cursorAlphaSnap then cursorAlphaSnap = captureAlphaMap(cursorRoot) end
-				fadeSnapshot(cursorAlphaSnap, false, dur)
-			end
-		else
-			if dur <= 0.02 then
-				cursorRoot.Visible = false
-			else
-				if not cursorAlphaSnap then cursorAlphaSnap = captureAlphaMap(cursorRoot) end
-				fadeSnapshot(cursorAlphaSnap, true, dur)
-				task.delay(dur + 0.02, function() if cursorToken == tk then cursorRoot.Visible = false end end)
-			end
-		end
+		cursorRoot.Visible = useCustom
 	end
 	syncCursor(true)
 
@@ -5866,9 +5848,6 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 	end))
 
 	local graphOwnerTab: string? = nil
-	local tabOrder: { string } = {}
-	local tabData: { [string]: any } = {}
-	local activeTab: string? = nil
 	local tabSwitchToken = 0
 	local function selectTab(id: string)
 		if not tabData[id] then return end
@@ -6025,14 +6004,22 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 				local lbl = create("TextLabel", { Size = UDim2.new(1, -20, 1, 0), Position = UDim2.fromOffset(19, 0), BackgroundTransparency = 1, Text = cfg.Text, TextColor3 = state and Theme.Text or Theme.TextMuted, FontFace = FONT_REG, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left }, row)
 				if cfg.Tooltip then addTipButton(row, cfg.Text, 19, cfg.Tooltip) end
 				local function set(v: boolean, fire: boolean)
-					state = v; animTween(innerFill, { BackgroundTransparency = state and 0 or 1 }, 0.12); animTween(lbl, { TextColor3 = state and Theme.Text or Theme.TextMuted }, 0.12)
+					state = v
+					animTween(innerFill, { BackgroundTransparency = state and 0 or 1, Size = state and UDim2.fromOffset(7, 7) or UDim2.fromOffset(2, 2) }, 0.16)
+					animTween(lbl, { TextColor3 = state and Theme.Text or Theme.TextMuted }, 0.16)
 					if fire and cfg.Callback then cfg.Callback(state) end
 				end
+				row.MouseEnter:Connect(function()
+					if not state then animTween(obStroke, { Color = Theme.AccentSoft }, 0.14) end
+				end)
+				row.MouseLeave:Connect(function()
+					animTween(obStroke, { Color = Theme.ControlBorder }, 0.18)
+				end)
 				onThemeChange(function() outerBox.BackgroundColor3 = Theme.OuterBg; obStroke.Color = Theme.ControlBorder; innerFill.BackgroundColor3 = Theme.Accent; lbl.TextColor3 = state and Theme.Text or Theme.TextMuted end)
 				row.MouseButton1Click:Connect(function()
 					playClickSound()
+					spawnClickParticles(particleLayer, outerBox.AbsolutePosition + outerBox.AbsoluteSize * 0.5, 6, Theme.Accent)
 					set(not state, true)
-					spawnClickParticles(particleLayer, outerBox.AbsolutePosition + outerBox.AbsoluteSize * 0.5, 6)
 				end)
 				if cfg.Flag then FlagGetters[cfg.Flag] = function() return state end; FlagSetters[cfg.Flag] = function(v) set(v == true, true) end end
 				return { Set = function(_, v: boolean) set(v, true) end, Get = function() return state end }
@@ -6085,10 +6072,17 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 					if cfg.Callback then cfg.Callback(active) end
 				end
 				if showCb then
+					cbBtn.MouseEnter:Connect(function()
+						if boxSt and not enabled then animTween(boxSt, { Color = Theme.AccentSoft }, 0.14) end
+					end)
+					cbBtn.MouseLeave:Connect(function()
+						if boxSt then animTween(boxSt, { Color = Theme.ControlBorder }, 0.18) end
+					end)
 					cbBtn.MouseButton1Click:Connect(function()
 						playClickSound()
 						enabled = not enabled
 						active = (mode == "always") and true or enabled
+						if box then spawnClickParticles(particleLayer, box.AbsolutePosition + box.AbsoluteSize * 0.5, 6, Theme.Accent) end
 						syncVisual()
 						if cfg.Callback then cfg.Callback(active) end
 					end)
@@ -6277,7 +6271,7 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 				cbBtn.MouseButton1Click:Connect(function()
 					playClickSound()
 					enabled = not enabled
-					spawnClickParticles(particleLayer, box.AbsolutePosition + box.AbsoluteSize * 0.5, 6)
+					spawnClickParticles(particleLayer, box.AbsolutePosition + box.AbsoluteSize * 0.5, 6, Theme.Accent)
 					syncVis()
 					emit()
 				end)
@@ -6325,9 +6319,18 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 				local sw = create("TextButton", { Size = UDim2.fromOffset(24, 11), AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, 0, 0.5, 0), BackgroundColor3 = col, Text = "", AutoButtonColor = false, BorderSizePixel = 0 }, row)
 				local swStroke = sharpStroke(sw, Theme.ControlBorder, 1, 0)
 				local function fire() if cfg.Callback then cfg.Callback(state, col) end end
+				hit.MouseEnter:Connect(function()
+					if not state then animTween(obStroke, { Color = Theme.AccentSoft }, 0.14) end
+				end)
+				hit.MouseLeave:Connect(function()
+					animTween(obStroke, { Color = Theme.ControlBorder }, 0.18)
+				end)
 				hit.MouseButton1Click:Connect(function()
-					state = not state; animTween(innerFill, { BackgroundTransparency = state and 0 or 1 }, 0.12); animTween(lbl, { TextColor3 = state and Theme.Text or Theme.TextMuted }, 0.12)
-					spawnClickParticles(particleLayer, outerBox.AbsolutePosition + outerBox.AbsoluteSize * 0.5, 6, col)
+					playClickSound()
+					state = not state
+					animTween(innerFill, { BackgroundTransparency = state and 0 or 1, Size = state and UDim2.fromOffset(7, 7) or UDim2.fromOffset(2, 2) }, 0.16)
+					animTween(lbl, { TextColor3 = state and Theme.Text or Theme.TextMuted }, 0.16)
+					spawnClickParticles(particleLayer, outerBox.AbsolutePosition + outerBox.AbsoluteSize * 0.5, 6, Theme.Accent)
 					fire()
 				end)
 				sw.MouseButton1Click:Connect(function() colorPopup.Toggle(sw, col, function(nc) col = nc; sw.BackgroundColor3 = col; fire() end) end)
@@ -7062,7 +7065,7 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 		local sqSt = sharpStroke(sq, Theme.ControlBorder, 1, 0)
 		local lbl = create("TextLabel", { Size = UDim2.new(1, -20, 1, 0), Position = UDim2.fromOffset(18, 0), BackgroundTransparency = 1, Text = label, TextColor3 = Theme.TextMuted, FontFace = FONT_REG, TextSize = 10, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 18 }, btn)
 		attachHoverSheen(btn)
-		btn.MouseButton1Click:Connect(function() playClickSound(); spawnClickParticles(particleLayer, btn.AbsolutePosition + btn.AbsoluteSize * 0.5, 5); onClick() end)
+		btn.MouseButton1Click:Connect(function() playClickSound(); spawnClickParticles(particleLayer, btn.AbsolutePosition + btn.AbsoluteSize * 0.5, 6, Theme.Accent); onClick() end)
 		return {
 			btn = btn, st = st, sq = sq, sqSt = sqSt, lbl = lbl, col = accentCol,
 			SetVisual = function(on: boolean)
