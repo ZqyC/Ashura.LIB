@@ -1,23 +1,20 @@
 # Ashura.LIB
 made my own first ui lib gng Discord: iiv.exe feel free to edit sources just give credit code is half coded half ai but optimized
 ```
--- ===========================================================================
--- Ashura.Lib v8.0 - Example Usage & Complete API Reference
--- ===========================================================================
+-- Ashura.Lib v8.1 - Example Usage & Complete API Reference
 -- How to load the Library:
 --   Option 1 (Roblox Studio ModuleScript named "AshuraLib"):
 --     local Library = require(script.Parent:WaitForChild("AshuraLib"))
 --
 --   Option 2 (Remote link / raw GitHub URL):
 --     local Library = loadstring(game:HttpGet("https://raw.githubusercontent.com/ZqyC/Ashura.LIB/refs/heads/main/Ashura%20Lib"))()
--- ===========================================================================
 
 local Library = loadstring(game:HttpGet("https://raw.githubusercontent.com/ZqyC/Ashura.LIB/refs/heads/main/Ashura%20Lib"))()
 
 -- Create the main window
 local Window = Library.CreateWindow({
 	Title = "Ashura.Lib",
-	Build = "v8.0",
+	Build = "v8.1",
 	Size = Vector2.new(604, 448),
 	ToggleKey = Enum.KeyCode.RightControl,
 	Startup = {
@@ -31,10 +28,10 @@ local Window = Library.CreateWindow({
 	},
 })
 
--- ---------------------------------------------------------------------------
 -- 1. Tabs
 -- Available icon kinds: "aim", "visuals", "lines", "gear"
--- ---------------------------------------------------------------------------
+if not Window then return end
+
 local MainTab     = Window:AddTab("Main", "aim")
 local VisualsTab  = Window:AddTab("Visuals", "visuals")
 local MiscTab     = Window:AddTab("Misc", "lines")
@@ -44,9 +41,7 @@ local MiscTab     = Window:AddTab("Misc", "lines")
 -- Background Visuals, Theming, Theme Config, Intro Customization, UI Settings).
 local SettingsTab = Window:AddSettingsTab()
 
--- ---------------------------------------------------------------------------
 -- 2. Main Tab - Left Section (All Core Controls)
--- ---------------------------------------------------------------------------
 local S1 = MainTab:AddSection("General", "Left")
 
 -- Dropdown (searchable or plain)
@@ -171,9 +166,7 @@ S1:AddColorPicker({
 	Multi = true,
 })
 
--- ---------------------------------------------------------------------------
 -- 3. Main Tab - Right Section (Sub-Tabs, Toggle, Graph Editor, Multi List)
--- ---------------------------------------------------------------------------
 local S2 = MainTab:AddSection("Smoothing", "Right")
 local sub = S2:AddSubTabs({ "Curve", "Flags" })
 
@@ -203,9 +196,7 @@ sub.Flags:AddList({
 	Height = 132,
 })
 
--- ---------------------------------------------------------------------------
 -- 4. Visuals Tab (auto-opens Character Preview when selected)
--- ---------------------------------------------------------------------------
 local V1 = VisualsTab:AddSection("Display", "Left")
 V1:AddToggleColor({ Flag = "esp_box", Text = "Box ESP", Default = false, Color = Color3.fromRGB(240, 96, 128) })
 V1:AddToggleColor({ Flag = "esp_tracers", Text = "Tracers", Default = true, Color = Color3.fromRGB(86, 164, 248), Tooltip = "Click the color swatch to open animated color modes like Rainbow & Flash." })
@@ -213,9 +204,7 @@ V1:AddColorPicker({ Flag = "chams_combo", Text = "Chams Combo", Default = Color3
 V1:AddSlider({ Flag = "esp_opacity", Text = "Opacity", Min = 0, Max = 100, Default = 80, Step = 1, Suffix = "%" })
 V1:AddLabel("Character Preview opens top-left. Drag on the viewport to freely orbit, scroll or drag Zoom to adjust distance.")
 
--- ---------------------------------------------------------------------------
 -- 5. Misc Tab (Searchable & Multi-Select Lists)
--- ---------------------------------------------------------------------------
 local M1 = MiscTab:AddSection("List (Search)", "Left")
 M1:AddList({
 	Flag = "misc_search_list",
@@ -232,9 +221,7 @@ M2:AddList({
 	Height = 110,
 })
 
--- ---------------------------------------------------------------------------
 -- 6. Useful Window API Helpers (uncomment to call anywhere in your script)
--- ---------------------------------------------------------------------------
 -- Window.NotifyShort("Short toast")
 -- Window.NotifyLong("Title", "Long wrapping toast body text")
 -- Window.Log("Custom log line", "info")       -- kinds: "info", "warn", "error", "notify", "accent"
@@ -247,4 +234,3 @@ M2:AddList({
 -- Window.ReplayIntro()
 -- Window.SetToggleKey(Enum.KeyCode.Insert)
 -- Window:Destroy()
-
