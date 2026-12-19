@@ -2,22 +2,22 @@
 made my own first ui lib gng Discord: iiv.exe feel free to edit sources just give credit code is half coded half ai but optimized
 ```
 -- ===========================================================================
--- Ashura.Lib v7.0 - Example Usage & Complete API Reference
+-- Ashura.Lib v8.0 - Example Usage & Complete API Reference
 -- ===========================================================================
 -- How to load the Library:
 --   Option 1 (Roblox Studio ModuleScript named "AshuraLib"):
 --     local Library = require(script.Parent:WaitForChild("AshuraLib"))
 --
 --   Option 2 (Remote link / raw GitHub URL):
---     local Library = loadstring(game:HttpGet("YOUR_RAW_URL_HERE"))()
+--     local Library = loadstring(game:HttpGet("https://raw.githubusercontent.com/ZqyC/Ashura.LIB/refs/heads/main/Ashura%20Lib"))()
 -- ===========================================================================
 
-local Library = require(script.Parent:WaitForChild("AshuraLib"))
+local Library = loadstring(game:HttpGet("https://raw.githubusercontent.com/ZqyC/Ashura.LIB/refs/heads/main/Ashura%20Lib"))()
 
 -- Create the main window
 local Window = Library.CreateWindow({
 	Title = "Ashura.Lib",
-	Build = "v7.0",
+	Build = "v8.0",
 	Size = Vector2.new(604, 448),
 	ToggleKey = Enum.KeyCode.RightControl,
 	Startup = {
@@ -247,3 +247,4 @@ M2:AddList({
 -- Window.ReplayIntro()
 -- Window.SetToggleKey(Enum.KeyCode.Insert)
 -- Window:Destroy()
+
