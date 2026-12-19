@@ -4739,259 +4739,7 @@ local function populateAshuraSettings(SettingsTab: any, Window: any)
 	UISec:AddButton({ Text = "Unload UI", Callback = function() Window:Destroy() end })
 end
 
-local Library = {}
-
-function Library.CreateWindow(options: { Title: string?, Build: string?, Size: Vector2?, ToggleKey: Enum.KeyCode?, Startup: any? })
-	if not checkAshuraDuplicateSession() then
-		return nil
-	end
-	local opts = options or {}
-	local titleText = opts.Title or "Ashura.Lib"
-	local buildText = opts.Build or "v3.0"
-	local curSize = opts.Size or Vector2.new(604, 448)
-	local DOCK_W, DOCK_GAP, FOOTER_H, PAD = 84, 5, 26, 8
-	local MIN_SIZE, MAX_SIZE = Vector2.new(500, 360), Vector2.new(980, 720)
-	local toggleKey = opts.ToggleKey or Enum.KeyCode.RightControl
-	local KeybindRegistry: { { id: string, name: string, keyText: () -> string, mode: () -> string, active: () -> boolean } } = {}
-	local rebuildKeybindList: () -> () = function() end
-	local function keyToShortName(k: EnumItem?): string
-		if not k then return "none" end
-		if k.EnumType == Enum.UserInputType then
-			local map = { MouseButton1 = "mb1", MouseButton2 = "mb2", MouseButton3 = "mb3" }
-			return map[k.Name] or string.lower(k.Name)
-		end
-		local n = k.Name
-		local short = {
-			RightControl = "rctrl", LeftControl = "lctrl",
-			RightShift = "rshift", LeftShift = "lshift",
-			RightAlt = "ralt", LeftAlt = "lalt",
-			Return = "enter", Backspace = "bksp", Space = "space",
-			Insert = "ins", Delete = "del", Escape = "esc",
-		}
-		return short[n] or string.lower(n)
-	end
-	local function registerKeybindEntry(entry: { id: string, name: string, keyText: () -> string, mode: () -> string, active: () -> boolean })
-		table.insert(KeybindRegistry, entry)
-		rebuildKeybindList()
-	end
-
-	local connections: { RBXScriptConnection } = {}
-	local waveList: { WaveEntry } = {}
-	local glowLines: { UIGradient } = {}
-	local iconAnims: { { fn: IconAnimator, tabId: string } } = {}
-	local tabData: { [string]: { btn: TextButton, wrap: CanvasGroup, page: ScrollingFrame, bar: Frame, wash: Frame, lbl: TextLabel, name: string } } = {}
-	local tabOrder: { string } = {}
-	local activeTab: string? = nil
-
-	local FlagGetters: { [string]: () -> any } = {}
-	local FlagSetters: { [string]: (any) -> () } = {}
-
-	local screenGui = create("ScreenGui", { Name = "AshuraLib_" .. HttpService:GenerateGUID(false):sub(1, 6), ResetOnSpawn = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, IgnoreGuiInset = true, DisplayOrder = 100 }, PlayerGui)
-
-	-- Menu Audio (Hover + Click, preloaded cleanly into SoundService!)
-	local hoverSound = create("Sound", { Name = "AshuraHoverSFX", SoundId = HOVER_SOUND_ID, Volume = AnimConfig.AudioVolume, Looped = false }, SoundService)
-	local clickSound = create("Sound", { Name = "AshuraClickSFX", SoundId = CLICK_SOUND_ID, Volume = AnimConfig.AudioVolume, Looped = false }, SoundService)
-	task.spawn(function() pcall(function() ContentProvider:PreloadAsync({ hoverSound, clickSound }) end) end)
-	local hoverToken = 0
-	playHoverSound = function()
-		if AnimConfig.MenuAudio then
-			hoverToken += 1
-			local tk = hoverToken
-			pcall(function()
-				hoverSound.Volume = clamp(AnimConfig.AudioVolume * 0.75, 0, 1)
-				hoverSound.TimePosition = 0
-				SoundService:PlayLocalSound(hoverSound)
-			end)
-			task.delay(0.28, function()
-				if hoverToken == tk then pcall(function() hoverSound:Stop() end) end
-			end)
-		end
-	end
-	playClickSound = function()
-		if AnimConfig.MenuAudio then
-			pcall(function()
-				clickSound.Volume = clamp(AnimConfig.AudioVolume, 0, 1)
-				clickSound.TimePosition = 0
-				SoundService:PlayLocalSound(clickSound)
-			end)
-		end
-	end
-
-	-- Transition audio (Crows trimmed to ~0.72s for Itachi Crows; alt close SFX for others; shared Air Woosh fade-in)
-	local crowsSound = create("Sound", { Name = "AshuraCrowsSFX", SoundId = CROWS_SOUND_ID, Volume = AnimConfig.AudioVolume, Looped = false }, SoundService)
-	local altCloseSound = create("Sound", { Name = "AshuraAltCloseSFX", SoundId = ALT_CLOSE_SOUND_ID, Volume = AnimConfig.AudioVolume, Looped = false }, SoundService)
-	local whooshSound = create("Sound", { Name = "AshuraWhooshSFX", SoundId = WHOOSH_SOUND_ID, Volume = AnimConfig.AudioVolume, Looped = false }, SoundService)
-	task.spawn(function() pcall(function() ContentProvider:PreloadAsync({ crowsSound, altCloseSound, whooshSound }) end) end)
-	local crowsToken = 0
-	playTransitionOutSound = function()
-		if not AnimConfig.TransitionAudio then return end
-		local style = AnimConfig.TransitionStyle
-		if style == "None" then return end
-		crowsToken += 1
-		local tk = crowsToken
-		if style == "Itachi Crows" then
-			pcall(function()
-				crowsSound.Volume = clamp(AnimConfig.AudioVolume * 0.9, 0, 1)
-				crowsSound.TimePosition = 0
-				SoundService:PlayLocalSound(crowsSound)
-			end)
-			task.delay(0.45, function()
-				if crowsToken == tk then
-					pcall(function()
-						TweenService:Create(crowsSound, TweenInfo.new(0.26, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Volume = 0 }):Play()
-					end)
-				end
-			end)
-			task.delay(0.72, function()
-				if crowsToken == tk then pcall(function() crowsSound:Stop() end) end
-			end)
-		else
-			pcall(function()
-				altCloseSound.Volume = clamp(AnimConfig.AudioVolume * 0.85, 0, 1)
-				altCloseSound.TimePosition = 0
-				SoundService:PlayLocalSound(altCloseSound)
-			end)
-		end
-	end
-	playTransitionInSound = function()
-		if not AnimConfig.TransitionAudio or AnimConfig.TransitionStyle == "None" then return end
-		pcall(function()
-			whooshSound.Volume = clamp(AnimConfig.AudioVolume * 0.85, 0, 1)
-			whooshSound.TimePosition = 0
-			SoundService:PlayLocalSound(whooshSound)
-		end)
-	end
-
-	local particleLayer = create("Frame", { Name = "ParticleLayer", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 70 }, screenGui)
-
-	local function spawnCrowBurst(absPos: Vector2, absSize: Vector2, dir: string, count: number)
-		local cx = absPos.X + absSize.X * 0.5
-		local cy = absPos.Y + absSize.Y * 0.5
-		for i = 1, count do
-			local angle = (math.random() * math.pi * 2)
-			local sx = cx + (math.random() - 0.5) * math.max(absSize.X * 0.82, 40)
-			local sy = cy + (math.random() - 0.5) * math.max(absSize.Y * 0.72, 40)
-			local dist = math.random(130, 310)
-			local tx = sx + math.cos(angle) * dist
-			local ty = sy + math.sin(angle) * dist - math.random(25, 85)
-			if dir == "in" then
-				local ox, oy = sx, sy
-				sx, sy = tx, ty
-				tx, ty = ox, oy
-			end
-			local sc = 0.72 + math.random() * 0.72
-			local crow = create("Frame", {
-				Size = UDim2.fromOffset(22 * sc, 10 * sc),
-				AnchorPoint = Vector2.new(0.5, 0.5),
-				Position = UDim2.fromOffset(sx, sy),
-				BackgroundTransparency = 1,
-				ZIndex = 78,
-			}, particleLayer)
-			local body = create("Frame", { Size = UDim2.fromOffset(7 * sc, 4 * sc), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.56), BackgroundColor3 = Color3.fromRGB(10, 10, 14), BorderSizePixel = 0, ZIndex = 79 }, crow)
-			create("UICorner", { CornerRadius = UDim.new(1, 0) }, body)
-			local wL = create("Frame", { Size = UDim2.fromOffset(11 * sc, 3.5 * sc), AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(0.5, -1, 0.45, 0), Rotation = -26, BackgroundColor3 = Color3.fromRGB(14, 14, 18), BorderSizePixel = 0, ZIndex = 78 }, crow)
-			local wR = create("Frame", { Size = UDim2.fromOffset(11 * sc, 3.5 * sc), AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0.5, 1, 0.45, 0), Rotation = 26, BackgroundColor3 = Color3.fromRGB(14, 14, 18), BorderSizePixel = 0, ZIndex = 78 }, crow)
-			create("UICorner", { CornerRadius = UDim.new(0, 2) }, wL)
-			create("UICorner", { CornerRadius = UDim.new(0, 2) }, wR)
-			-- Subtle Sharingan red glint on ~40% of crows
-			local eye: Frame? = nil
-			if math.random() <= 0.4 then
-				eye = create("Frame", { Size = UDim2.fromOffset(2, 2), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 2 * sc, 0.5, -1 * sc), BackgroundColor3 = Color3.fromRGB(220, 38, 48), BorderSizePixel = 0, ZIndex = 80 }, crow)
-			end
-			-- Feather speck trailing slightly behind
-			local feather = create("Frame", { Size = UDim2.fromOffset(5 * sc, 2 * sc), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(sx, sy), Rotation = math.random(0, 180), BackgroundColor3 = Color3.fromRGB(18, 18, 22), BorderSizePixel = 0, ZIndex = 77 }, particleLayer)
-			local dur = 0.48 + math.random() * 0.28
-			local fDur = dur + 0.14
-			local tw = TweenService:Create(crow, TweenInfo.new(dur, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = UDim2.fromOffset(tx, ty) })
-			tw:Play()
-			TweenService:Create(feather, TweenInfo.new(fDur, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = UDim2.fromOffset(tx - math.cos(angle) * 28, ty + 28), Rotation = math.random(180, 540), BackgroundTransparency = 1 }):Play()
-			local phase = math.random() * math.pi * 2
-			local startT = os.clock()
-			local fConn: RBXScriptConnection? = nil
-			fConn = RunService.RenderStepped:Connect(function()
-				if not crow.Parent then if fConn then fConn:Disconnect() end; return end
-				local el = os.clock() - startT
-				local a = clamp(el / dur, 0, 1)
-				local flap = math.sin(el * 26 + phase) * 38
-				wL.Rotation = -12 + flap
-				wR.Rotation = 12 - flap
-				local tr = (a > 0.62) and ((a - 0.62) / 0.38) or 0
-				body.BackgroundTransparency = tr
-				wL.BackgroundTransparency = tr
-				wR.BackgroundTransparency = tr
-				if eye then eye.BackgroundTransparency = tr end
-				if a >= 1 then
-					if fConn then fConn:Disconnect() end
-					if crow.Parent then crow:Destroy() end
-				end
-			end)
-			task.delay(fDur + 0.05, function() if feather.Parent then feather:Destroy() end end)
-		end
-	end
-
-	local function spawnDiamondParticles(absPos: Vector2, absSize: Vector2, dir: string, count: number)
-		local cx = absPos.X + absSize.X * 0.5
-		local cy = absPos.Y + absSize.Y * 0.5
-		for i = 1, count do
-			local ang = (i / count) * math.pi * 2 + (math.random() - 0.5) * 0.35
-			local sx = cx + (math.random() - 0.5) * math.max(absSize.X * 0.9, 40)
-			local sy = cy + (math.random() - 0.5) * math.max(absSize.Y * 0.9, 40)
-			local dist = math.random(95, 220)
-			local tx = sx + math.cos(ang) * dist
-			local ty = sy + math.sin(ang) * dist
-			if dir == "in" then local ox, oy = sx, sy; sx, sy = tx, ty; tx, ty = ox, oy end
-			local sz = math.random(4, 8)
-			local col = (i % 3 == 0) and Color3.new(1, 1, 1) or ((i % 2 == 0) and Theme.AccentSoft or Theme.Accent)
-			local dm = create("Frame", { Size = UDim2.fromOffset(sz, sz), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(sx, sy), Rotation = 45, BackgroundColor3 = col, BorderSizePixel = 0, ZIndex = 79 }, particleLayer)
-			local halo = create("Frame", { Size = UDim2.fromOffset(sz + 8, sz + 8), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), BackgroundColor3 = Theme.Accent, BackgroundTransparency = 0.65, BorderSizePixel = 0, ZIndex = 78 }, dm)
-			create("UICorner", { CornerRadius = UDim.new(0, 1) }, halo)
-			local dur = 0.42 + math.random() * 0.24
-			TweenService:Create(dm, TweenInfo.new(dur, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), { Position = UDim2.fromOffset(tx, ty), Rotation = 225, BackgroundTransparency = 1, Size = UDim2.fromOffset(1, 1) }):Play()
-			TweenService:Create(halo, TweenInfo.new(dur, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), { BackgroundTransparency = 1, Size = UDim2.fromOffset(2, 2) }):Play()
-			task.delay(dur + 0.05, function() if dm.Parent then dm:Destroy() end end)
-		end
-	end
-
-	local function spawnEmberBurst(absPos: Vector2, absSize: Vector2, dir: string, count: number)
-		local emberColors = { Color3.fromRGB(255, 198, 72), Color3.fromRGB(255, 118, 36), Color3.fromRGB(235, 58, 28) }
-		for i = 1, count do
-			local sx = absPos.X + math.random() * math.max(absSize.X, 40)
-			local sy = absPos.Y + math.random() * math.max(absSize.Y, 40)
-			local rise = math.random(70, 185)
-			local tx = sx + math.random(-55, 55)
-			local ty = sy - rise
-			if dir == "in" then sy, ty = ty + rise * 0.55, sy end
-			local sz = math.random(3, 6)
-			local col = emberColors[(i % #emberColors) + 1]
-			local em = create("Frame", { Size = UDim2.fromOffset(sz, sz), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(sx, sy), BackgroundColor3 = col, BorderSizePixel = 0, ZIndex = 79 }, particleLayer)
-			create("UICorner", { CornerRadius = UDim.new(1, 0) }, em)
-			local glow = create("Frame", { Size = UDim2.fromOffset(sz * 3.2, sz * 3.2), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), BackgroundColor3 = Color3.fromRGB(255, 92, 24), BackgroundTransparency = 0.68, BorderSizePixel = 0, ZIndex = 78 }, em)
-			create("UICorner", { CornerRadius = UDim.new(1, 0) }, glow)
-			local dur = 0.52 + math.random() * 0.32
-			TweenService:Create(em, TweenInfo.new(dur, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), { Position = UDim2.fromOffset(tx, ty), BackgroundTransparency = 1, Size = UDim2.fromOffset(1, 1) }):Play()
-			TweenService:Create(glow, TweenInfo.new(dur, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), { BackgroundTransparency = 1 }):Play()
-			task.delay(dur + 0.05, function() if em.Parent then em:Destroy() end end)
-		end
-	end
-
-	local function playTransitionFX(dir: string, target: GuiObject?)
-		local style = AnimConfig.TransitionStyle
-		if dir == "out" then playTransitionOutSound() else playTransitionInSound() end
-		if not target or style == "None" or style == "Fade Only" then return end
-		local pos = target.AbsolutePosition
-		local sz = target.AbsoluteSize
-		if sz.X < 10 or sz.Y < 10 then return end
-		if style == "Itachi Crows" then
-			spawnCrowBurst(pos, sz, dir, 14)
-		elseif style == "Particles" then
-			spawnDiamondParticles(pos, sz, dir, 26)
-		elseif style == "Embers" then
-			spawnEmberBurst(pos, sz, dir, 28)
-		end
-	end
-	local dragFX = createDragEffects(screenGui, particleLayer)
-	local tooltipPopup = createTooltipPopup(screenGui, waveList, connections)
-
+local function createAshuraCursor(PlayerGui: Instance)
 	local cursorGui = create("ScreenGui", { Name = "AshuraCursorGui", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 1050, ZIndexBehavior = Enum.ZIndexBehavior.Global }, PlayerGui)
 	local cursorRoot = create("Frame", { Name = "AshuraCursor", Size = UDim2.fromOffset(26, 28), AnchorPoint = Vector2.new(0, 0), BackgroundTransparency = 1, Visible = true, ZIndex = 1000 }, cursorGui)
 	local crossShape = create("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = true, ZIndex = 1000 }, cursorRoot)
@@ -5042,6 +4790,207 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 	onThemeChange(function()
 		cTagGrad.Color = waveSequence(Theme.Accent, Theme.AccentSoft, Color3.new(1, 1, 1), 1.3)
 	end)
+
+	local lastStyle = ""
+	local function applyStyle(style: string): boolean
+		local changed = (style ~= lastStyle)
+		lastStyle = style
+		crossShape.Visible = (style == "Cross")
+		dotShape.Visible = (style == "Dot")
+		ringShape.Visible = (style == "Ring")
+		cTag.Visible = (style ~= "Default")
+		return changed
+	end
+
+	local function animate(elapsed: number)
+		if not cursorRoot.Visible then return end
+		local ml = UserInputService:GetMouseLocation()
+		cursorRoot.Position = UDim2.fromOffset(ml.X, ml.Y)
+		local pulse = math.sin(elapsed * 4.0) * 0.5 + 0.5
+		local mode = CursorConfig.AnimMode or "Static"
+		local baseCol = CursorConfig.CustomColor or Color3.fromRGB(246, 249, 255)
+		local liveCol = baseCol
+		local useGrad = (mode == "Static" and CursorConfig.CustomColor == nil)
+		if mode == "Wave" then
+			liveCol = baseCol:Lerp(Theme.Accent, math.sin(elapsed * 3.6) * 0.5 + 0.5)
+		elseif mode == "Rainbow" then
+			liveCol = Color3.fromHSV((elapsed * 0.35) % 1, 0.85, 1)
+		elseif mode == "Pulse" then
+			liveCol = baseCol:Lerp(Color3.new(1, 1, 1), math.sin(elapsed * 6.5) * 0.5 + 0.5)
+		end
+		armVGrad.Enabled = useGrad
+		armHGrad.Enabled = useGrad
+		armV.BackgroundColor3 = liveCol
+		armH.BackgroundColor3 = liveCol
+		for _, fin in ipairs(crossFinials) do fin.BackgroundColor3 = liveCol end
+		centerPip.BackgroundColor3 = Theme.Accent:Lerp(Color3.new(1, 1, 1), pulse * 0.45)
+		dotFill.BackgroundColor3 = liveCol
+		ringStroke.Color = liveCol
+		ringDot.BackgroundColor3 = Theme.Accent:Lerp(liveCol, pulse * 0.5)
+		if mode == "Pulse" then
+			local pSz = 19 + pulse * 5
+			ringInner.Size = UDim2.fromOffset(pSz, pSz)
+			ringOuter.Size = UDim2.fromOffset(pSz, pSz)
+			local dSz = 5 + pulse * 3
+			dotFill.Size = UDim2.fromOffset(dSz, dSz)
+			dotOutline.Size = UDim2.fromOffset(dSz + 4, dSz + 4)
+		else
+			ringInner.Size = UDim2.fromOffset(20, 20)
+			ringOuter.Size = UDim2.fromOffset(20, 20)
+			dotFill.Size = UDim2.fromOffset(6, 6)
+			dotOutline.Size = UDim2.fromOffset(10, 10)
+		end
+		cTagGrad.Offset = Vector2.new(math.sin(elapsed * 2.6) * 0.45, 0)
+	end
+
+	return {
+		Gui = cursorGui,
+		Root = cursorRoot,
+		ApplyStyle = applyStyle,
+		Animate = animate,
+		Destroy = function() pcall(function() cursorGui:Destroy() end) end,
+	}
+end
+
+local function makeAshuraFX(particleLayer: Frame)
+	local function spawnCrowParticles(absPos: Vector2, absSize: Vector2, dir: string, count: number)
+		local cx = absPos.X + absSize.X * 0.5
+		local cy = absPos.Y + absSize.Y * 0.5
+		for _ = 1, count do
+			local angle = math.random() * math.pi * 2
+			local sx = cx + (math.random() - 0.5) * math.max(absSize.X * 0.72, 40)
+			local sy = cy + (math.random() - 0.5) * math.max(absSize.Y * 0.72, 40)
+			local dist = math.random(120, 280)
+			local tx = sx + math.cos(angle) * dist
+			local ty = sy + math.sin(angle) * dist
+			if dir == "in" then local ox, oy = sx, sy; sx, sy = tx, ty; tx, ty = ox, oy end
+			local sc = 0.75 + math.random() * 0.55
+			local crow = create("Frame", { Size = UDim2.fromOffset(16 * sc, 10 * sc), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(sx, sy), BackgroundTransparency = 1, ZIndex = 78 }, particleLayer)
+			local body = create("Frame", { Size = UDim2.fromOffset(8 * sc, 4 * sc), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), BackgroundColor3 = Color3.fromRGB(14, 14, 18), BorderSizePixel = 0, ZIndex = 79 }, crow)
+			local wL = create("Frame", { Size = UDim2.fromOffset(9 * sc, 3 * sc), AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(0.5, -1 * sc, 0.5, 0), Rotation = -18, BackgroundColor3 = Color3.fromRGB(14, 14, 18), BorderSizePixel = 0, ZIndex = 79 }, crow)
+			local wR = create("Frame", { Size = UDim2.fromOffset(9 * sc, 3 * sc), AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0.5, 1 * sc, 0.5, 0), Rotation = 18, BackgroundColor3 = Color3.fromRGB(14, 14, 18), BorderSizePixel = 0, ZIndex = 79 }, crow)
+			local eye: Frame? = nil
+			if math.random() <= 0.4 then
+				eye = create("Frame", { Size = UDim2.fromOffset(2, 2), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 2 * sc, 0.5, -1 * sc), BackgroundColor3 = Color3.fromRGB(220, 38, 48), BorderSizePixel = 0, ZIndex = 80 }, crow)
+			end
+			local feather = create("Frame", { Size = UDim2.fromOffset(5 * sc, 2 * sc), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(sx, sy), Rotation = math.random(0, 180), BackgroundColor3 = Color3.fromRGB(18, 18, 22), BorderSizePixel = 0, ZIndex = 77 }, particleLayer)
+			local dur = 0.48 + math.random() * 0.28
+			local fDur = dur + 0.14
+			TweenService:Create(crow, TweenInfo.new(dur, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = UDim2.fromOffset(tx, ty) }):Play()
+			TweenService:Create(feather, TweenInfo.new(fDur, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = UDim2.fromOffset(tx - math.cos(angle) * 28, ty + 28), Rotation = math.random(180, 540), BackgroundTransparency = 1 }):Play()
+			local phase = math.random() * math.pi * 2
+			local startT = os.clock()
+			local fConn: RBXScriptConnection? = nil
+			fConn = RunService.RenderStepped:Connect(function()
+				if not crow.Parent then if fConn then fConn:Disconnect() end; return end
+				local el = os.clock() - startT
+				local a = clamp(el / dur, 0, 1)
+				local flap = math.sin(el * 26 + phase) * 38
+				wL.Rotation = -12 + flap; wR.Rotation = 12 - flap
+				local tr = (a > 0.62) and ((a - 0.62) / 0.38) or 0
+				body.BackgroundTransparency = tr; wL.BackgroundTransparency = tr; wR.BackgroundTransparency = tr
+				if eye then eye.BackgroundTransparency = tr end
+				if a >= 1 then if fConn then fConn:Disconnect() end; if crow.Parent then crow:Destroy() end end
+			end)
+			task.delay(fDur + 0.05, function() if feather.Parent then feather:Destroy() end end)
+		end
+	end
+
+	local function spawnDiamondParticles(absPos: Vector2, absSize: Vector2, dir: string, count: number)
+		local cx, cy = absPos.X + absSize.X * 0.5, absPos.Y + absSize.Y * 0.5
+		for i = 1, count do
+			local ang = (i / count) * math.pi * 2 + (math.random() - 0.5) * 0.35
+			local sx = cx + (math.random() - 0.5) * math.max(absSize.X * 0.9, 40)
+			local sy = cy + (math.random() - 0.5) * math.max(absSize.Y * 0.9, 40)
+			local dist = math.random(95, 220)
+			local tx, ty = sx + math.cos(ang) * dist, sy + math.sin(ang) * dist
+			if dir == "in" then local ox, oy = sx, sy; sx, sy = tx, ty; tx, ty = ox, oy end
+			local sz = math.random(4, 8)
+			local f = create("Frame", { Size = UDim2.fromOffset(sz, sz), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(sx, sy), Rotation = 45, BackgroundColor3 = Theme.Accent, BorderSizePixel = 0, ZIndex = 78 }, particleLayer)
+			TweenService:Create(f, TweenInfo.new(0.45 + math.random() * 0.25, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), { Position = UDim2.fromOffset(tx, ty), BackgroundTransparency = 1, Rotation = 225 }):Play()
+			task.delay(0.75, function() if f.Parent then f:Destroy() end end)
+		end
+	end
+
+	local function spawnEmberBurst(absPos: Vector2, absSize: Vector2, dir: string, count: number)
+		local cx, cy = absPos.X + absSize.X * 0.5, absPos.Y + absSize.Y * 0.5
+		for _ = 1, count do
+			local sx = cx + (math.random() - 0.5) * math.max(absSize.X * 0.85, 40)
+			local sy = cy + (math.random() - 0.5) * math.max(absSize.Y * 0.85, 40)
+			local tx = sx + math.random(-90, 90)
+			local ty = sy + ((dir == "in") and math.random(50, 140) or math.random(-180, -60))
+			if dir == "in" then local ox, oy = sx, sy; sx, sy = tx, ty; tx, ty = ox, oy end
+			local sz = math.random(3, 6)
+			local f = create("Frame", { Size = UDim2.fromOffset(sz, sz), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(sx, sy), BackgroundColor3 = Theme.AccentSoft, BorderSizePixel = 0, ZIndex = 78 }, particleLayer)
+			create("UICorner", { CornerRadius = UDim.new(1, 0) }, f)
+			TweenService:Create(f, TweenInfo.new(0.55 + math.random() * 0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = UDim2.fromOffset(tx, ty), BackgroundTransparency = 1 }):Play()
+			task.delay(0.9, function() if f.Parent then f:Destroy() end end)
+		end
+	end
+
+	return function(dir: string, target: GuiObject?)
+		if not target then return end
+		local style = AnimConfig.TransitionStyle or "Crows"
+		local pos, sz = target.AbsolutePosition, target.AbsoluteSize
+		if style == "Crows" then
+			spawnCrowParticles(pos, sz, dir, 14)
+		elseif style == "Diamonds" then
+			spawnDiamondParticles(pos, sz, dir, 18)
+		elseif style == "Embers" then
+			spawnEmberBurst(pos, sz, dir, 24)
+		end
+	end
+end
+
+local Library = {}
+
+function Library.CreateWindow(options: { Title: string?, Build: string?, Size: Vector2?, ToggleKey: Enum.KeyCode?, Startup: any? })
+	if not checkAshuraDuplicateSession() then
+		return nil
+	end
+	local opts = options or {}
+	local titleText = opts.Title or "Ashura.Lib"
+	local buildText = opts.Build or "v8.1"
+	local curSize = opts.Size or Vector2.new(604, 448)
+	local DOCK_W, DOCK_GAP, FOOTER_H, PAD = 84, 5, 26, 8
+	local MIN_SIZE, MAX_SIZE = Vector2.new(500, 360), Vector2.new(980, 720)
+	local toggleKey = opts.ToggleKey or Enum.KeyCode.RightControl
+	local KeybindRegistry: { { id: string, name: string, keyText: () -> string, mode: () -> string, active: () -> boolean } } = {}
+	local rebuildKeybindList: () -> () = function() end
+	local function keyToShortName(k: EnumItem?): string
+		if not k then return "none" end
+		local n = k.Name
+		if n == "MouseButton1" then return "mb1" end
+		if n == "MouseButton2" then return "mb2" end
+		if n == "MouseButton3" then return "mb3" end
+		return string.lower(n)
+	end
+
+	local screenGui = create("ScreenGui", { Name = "AshuraLib_" .. HttpService:GenerateGUID(false):sub(1, 6), ResetOnSpawn = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, IgnoreGuiInset = true, DisplayOrder = 100 }, PlayerGui)
+	local particleLayer = create("Frame", { Name = "AshuraParticles", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 90 }, screenGui)
+	local waveList: { any } = {}
+	local connections: { RBXScriptConnection } = {}
+	local glowLines: { any } = {}
+	local iconAnims: { any } = {}
+	local FlagGetters: { [string]: () -> any } = {}
+	local FlagSetters: { [string]: (any) -> () } = {}
+
+	local hoverSound = Instance.new("Sound")
+	hoverSound.SoundId = "rbxassetid://80686155065976"
+	hoverSound.Volume = 0.25
+	hoverSound.Parent = SoundService
+	local clickSound = Instance.new("Sound")
+	clickSound.SoundId = "rbxassetid://111098549103984"
+	clickSound.Volume = 0.35
+	clickSound.Parent = SoundService
+	playHoverSound = function() pcall(function() hoverSound:Play() end) end
+	playClickSound = function() pcall(function() clickSound:Play() end) end
+
+	local playTransitionFX = makeAshuraFX(particleLayer)
+	local dragFX = createDragEffects(screenGui, particleLayer)
+	local tooltipPopup = createTooltipPopup(screenGui, waveList, connections)
+	local cursorSys = createAshuraCursor(PlayerGui)
+	local cursorRoot = cursorSys.Root
 
 	local function syncMovementBind(guiOpen: boolean)
 		if guiOpen and AnimConfig.SuspendMovement then
@@ -5106,16 +5055,10 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 		end
 	end
 
-	local lastCursorStyle = ""
 	local function syncCursor(guiOpen: boolean, instant: boolean?)
 		local style = CursorConfig.Style or "Cross"
 		local useCustom = guiOpen and AnimConfig.CustomCursor and style ~= "Default"
-		local styleChanged = (style ~= lastCursorStyle)
-		lastCursorStyle = style
-		crossShape.Visible = (style == "Cross")
-		dotShape.Visible = (style == "Dot")
-		ringShape.Visible = (style == "Ring")
-		cTag.Visible = (style ~= "Default")
+		local styleChanged = cursorSys.ApplyStyle(style)
 		if styleChanged then cursorAlphaSnap = nil end
 		cursorToken += 1
 		local tk = cursorToken
@@ -5817,45 +5760,7 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 			bgAnimateFn(bdt, bgElapsed)
 		end
 		-- Custom animated cursor tracks exact screen position
-		if cursorRoot.Visible then
-			local ml = UserInputService:GetMouseLocation()
-			cursorRoot.Position = UDim2.fromOffset(ml.X, ml.Y)
-			local pulse = math.sin(elapsed * 4.0) * 0.5 + 0.5
-			local mode = CursorConfig.AnimMode or "Static"
-			local baseCol = CursorConfig.CustomColor or Color3.fromRGB(246, 249, 255)
-			local liveCol = baseCol
-			local useGrad = (mode == "Static" and CursorConfig.CustomColor == nil)
-			if mode == "Wave" then
-				liveCol = baseCol:Lerp(Theme.Accent, math.sin(elapsed * 3.6) * 0.5 + 0.5)
-			elseif mode == "Rainbow" then
-				liveCol = Color3.fromHSV((elapsed * 0.35) % 1, 0.85, 1)
-			elseif mode == "Pulse" then
-				liveCol = baseCol:Lerp(Color3.new(1, 1, 1), math.sin(elapsed * 6.5) * 0.5 + 0.5)
-			end
-			armVGrad.Enabled = useGrad
-			armHGrad.Enabled = useGrad
-			armV.BackgroundColor3 = liveCol
-			armH.BackgroundColor3 = liveCol
-			for _, fin in ipairs(crossFinials) do fin.BackgroundColor3 = liveCol end
-			centerPip.BackgroundColor3 = Theme.Accent:Lerp(Color3.new(1, 1, 1), pulse * 0.45)
-			dotFill.BackgroundColor3 = liveCol
-			ringStroke.Color = liveCol
-			ringDot.BackgroundColor3 = Theme.Accent:Lerp(liveCol, pulse * 0.5)
-			if mode == "Pulse" then
-				local pSz = 19 + pulse * 5
-				ringInner.Size = UDim2.fromOffset(pSz, pSz)
-				ringOuter.Size = UDim2.fromOffset(pSz, pSz)
-				local dSz = 5 + pulse * 3
-				dotFill.Size = UDim2.fromOffset(dSz, dSz)
-				dotOutline.Size = UDim2.fromOffset(dSz + 4, dSz + 4)
-			else
-				ringInner.Size = UDim2.fromOffset(20, 20)
-				ringOuter.Size = UDim2.fromOffset(20, 20)
-				dotFill.Size = UDim2.fromOffset(6, 6)
-				dotOutline.Size = UDim2.fromOffset(10, 10)
-			end
-			cTagGrad.Offset = Vector2.new(math.sin(elapsed * 2.6) * 0.45, 0)
-		end
+		cursorSys.Animate(elapsed)
 
 		if mainFadeAlpha ~= mainFadeTarget then
 			local step = dt / math.max(mainFadeDur, 0.01)
@@ -6882,7 +6787,11 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 	local PL_W, PL_H = 500, 480
 
 	-- Unclipped sibling shadow host for PlayerListWindow (CanvasGroup clips children!)
-	local plShadowHost = create("Frame", {
+	local plShadowHost: Frame
+	local plWindow: CanvasGroup
+	local setPlayerListVisible: (boolean, boolean?) -> () = function() end
+	do
+	plShadowHost = create("Frame", {
 		Name = "PlayerListShadowHost",
 		Size = UDim2.fromOffset(PL_W, PL_H),
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -6894,7 +6803,7 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 	}, screenGui)
 	addDropShadow(plShadowHost, 14, 0.72)
 
-	local plWindow = create("CanvasGroup", {
+	plWindow = create("CanvasGroup", {
 		Name = "AshuraPlayerList",
 		Size = UDim2.fromOffset(PL_W, PL_H),
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -7629,7 +7538,7 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 	if selectedPlayer then loadPlayerPreview(selectedPlayer); refreshFriendsInServer(selectedPlayer) end
 
 	local syncDockStatesRef: () -> () = function() end
-	local function setPlayerListVisible(vis: boolean, skipFX: boolean?)
+	setPlayerListVisible = function(vis: boolean, skipFX: boolean?)
 		plOpen = vis
 		plToken += 1; local tk = plToken
 		syncDockStatesRef()
@@ -7692,6 +7601,7 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 		plInfoTick += dt
 		if plInfoTick >= 0.5 then plInfoTick = 0; updatePlayerInfo() end
 	end))
+	end
 
 	-- Bottom-Center Floating Dock Bar (4 procedural icons: Home, Player List, Keybind List, Watermark)
 	local dockShadowHost = create("Frame", {
@@ -8334,7 +8244,7 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 		pcall(function() hoverSound:Destroy(); clickSound:Destroy() end)
 		for _, c in ipairs(connections) do c:Disconnect() end
 		table.clear(connections); table.clear(waveList); table.clear(glowLines); table.clear(iconAnims); table.clear(ThemeListeners)
-		pcall(function() cursorGui:Destroy() end)
+		cursorSys.Destroy()
 		screenGui:Destroy()
 	end
 
