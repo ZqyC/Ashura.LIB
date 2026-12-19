@@ -2861,18 +2861,26 @@ local function runAshuraStartup(ctx: any)
 			Position = UDim2.fromOffset(10, 12),
 			BackgroundColor3 = Theme.ControlBg,
 			BorderSizePixel = 0,
+			Text = "",
+			AutoButtonColor = false,
+			ClipsDescendants = true,
+			ZIndex = 247,
+		}, cfgCard)
+		local cfgSt = sharpStroke(cfgBtn, Theme.ControlBorder, 1, 0)
+		attachHoverSheen(cfgBtn)
+		local cfgLbl = create("TextLabel", {
+			Size = UDim2.new(1, -28, 1, 0),
+			Position = UDim2.fromOffset(10, 0),
+			BackgroundTransparency = 1,
 			Text = "Config: None",
 			TextColor3 = Theme.Text,
 			FontFace = FONT_REG,
 			TextSize = 11,
 			TextXAlignment = Enum.TextXAlignment.Left,
-			AutoButtonColor = false,
-			ZIndex = 247,
-		}, cfgCard)
-		create("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 18) }, cfgBtn)
-		local cfgSt = sharpStroke(cfgBtn, Theme.ControlBorder, 1, 0)
-		attachHoverSheen(cfgBtn)
-		local chev = create("Frame", { Size = UDim2.fromOffset(5, 1), AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, 12, 0.5, 0), BackgroundColor3 = Theme.TextMuted, BorderSizePixel = 0, ZIndex = 248 }, cfgBtn)
+			TextTruncate = Enum.TextTruncate.AtEnd,
+			ZIndex = 249,
+		}, cfgBtn)
+		local chev = create("Frame", { Size = UDim2.fromOffset(6, 1.5), AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0), BackgroundColor3 = Theme.TextMuted, BorderSizePixel = 0, ZIndex = 249 }, cfgBtn)
 
 		-- Circular Refresh icon button
 		local refBtn = create("TextButton", {
@@ -3070,12 +3078,12 @@ local function runAshuraStartup(ctx: any)
 					if name == "None" then
 						selectedCfg = nil
 						AshuraConfig.PendingLoad = nil
-						cfgBtn.Text = "Config: None"
+						cfgLbl.Text = "Config: None"
 						addLog("Config cleared (None)", Theme.TextMuted)
 					else
 						selectedCfg = name
 						AshuraConfig.PendingLoad = name
-						cfgBtn.Text = "Config: " .. name
+						cfgLbl.Text = "Config: " .. name
 						addLog("Selected config: " .. name, ac)
 					end
 					ddOpen = false
@@ -3099,8 +3107,8 @@ local function runAshuraStartup(ctx: any)
 			end
 		end)
 
-		cfgBtn.MouseEnter:Connect(function() playHoverSound(); cfgSt.Color = ac; chev.BackgroundColor3 = ac end)
-		cfgBtn.MouseLeave:Connect(function() cfgSt.Color = ddOpen and ac or Theme.ControlBorder; chev.BackgroundColor3 = Theme.TextMuted end)
+		cfgBtn.MouseEnter:Connect(function() playHoverSound(); cfgSt.Color = ac; chev.BackgroundColor3 = ac; cfgLbl.TextColor3 = Color3.new(1, 1, 1) end)
+		cfgBtn.MouseLeave:Connect(function() cfgSt.Color = ddOpen and ac or Theme.ControlBorder; chev.BackgroundColor3 = ddOpen and ac or Theme.TextMuted; cfgLbl.TextColor3 = Theme.Text end)
 		cfgBtn.MouseButton1Click:Connect(function()
 			playClickSound()
 			ddOpen = not ddOpen
@@ -5847,6 +5855,9 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 	end))
 
 	local graphOwnerTab: string? = nil
+	local tabOrder: { string } = {}
+	local tabData: { [string]: any } = {}
+	local activeTab: string? = nil
 	local tabSwitchToken = 0
 	local function selectTab(id: string)
 		if not tabData[id] then return end
