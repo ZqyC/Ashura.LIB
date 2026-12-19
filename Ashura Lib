@@ -1860,7 +1860,9 @@ function AshuraConfig.SaveTheme(name: string): (boolean, string)
 			SectionBg     = encodeColor(Theme.SectionBg),
 			ControlBg     = encodeColor(Theme.ControlBg),
 			ControlHover  = encodeColor(Theme.ControlHover),
+			ShellBorder   = encodeColor(Theme.ShellBorder),
 			ControlBorder = encodeColor(Theme.ControlBorder),
+			Divider       = encodeColor(Theme.Divider),
 			Accent        = encodeColor(Theme.Accent),
 			AccentDeep    = encodeColor(Theme.AccentDeep),
 			AccentSoft    = encodeColor(Theme.AccentSoft),
@@ -4559,6 +4561,11 @@ do
 				AudioVolume = AnimConfig.AudioVolume,
 				TransitionStyle = AnimConfig.TransitionStyle,
 				TransitionAudio = AnimConfig.TransitionAudio,
+				BackgroundStyle = AnimConfig.BackgroundStyle,
+				BackgroundOpacity = AnimConfig.BackgroundOpacity,
+				BackgroundSpeed = AnimConfig.BackgroundSpeed,
+				UseCustomBgColor = AnimConfig.UseCustomBgColor,
+				BackgroundColor = serializeColor(AnimConfig.BackgroundColor),
 				DockSide = AnimConfig.DockSide,
 			},
 			CursorConfig = {
@@ -4626,6 +4633,11 @@ do
 			if typeof(a.AudioVolume) == "number" then AnimConfig.AudioVolume = a.AudioVolume end
 			if typeof(a.TransitionStyle) == "string" then AnimConfig.TransitionStyle = a.TransitionStyle end
 			if typeof(a.TransitionAudio) == "boolean" then AnimConfig.TransitionAudio = a.TransitionAudio end
+			if typeof(a.BackgroundStyle) == "string" then AnimConfig.BackgroundStyle = a.BackgroundStyle end
+			if typeof(a.BackgroundOpacity) == "number" then AnimConfig.BackgroundOpacity = a.BackgroundOpacity end
+			if typeof(a.BackgroundSpeed) == "number" then AnimConfig.BackgroundSpeed = a.BackgroundSpeed end
+			if typeof(a.UseCustomBgColor) == "boolean" then AnimConfig.UseCustomBgColor = a.UseCustomBgColor end
+			if a.BackgroundColor then AnimConfig.BackgroundColor = deserializeColor(a.BackgroundColor, AnimConfig.BackgroundColor) end
 			if typeof(a.DockSide) == "string" and (a.DockSide == "Left" or a.DockSide == "Right" or a.DockSide == "Top" or a.DockSide == "Bottom") then
 				AnimConfig.DockSide = a.DockSide
 			end
@@ -4802,13 +4814,91 @@ local function populateAshuraSettings(SettingsTab: any, Window: any)
 			Divider = Color3.fromRGB(20, 16, 26),
 			Text = Color3.fromRGB(232, 228, 242),
 		},
+		["Ashura White"] = {
+			Accent = Color3.fromRGB(44, 116, 232),
+			AccentDeep = Color3.fromRGB(26, 78, 168),
+			AccentSoft = Color3.fromRGB(96, 156, 248),
+			OuterBg = Color3.fromRGB(242, 244, 248),
+			PanelBg = Color3.fromRGB(232, 236, 242),
+			SectionBg = Color3.fromRGB(248, 249, 252),
+			ControlBg = Color3.fromRGB(224, 229, 238),
+			ShellBorder = Color3.fromRGB(202, 208, 220),
+			ControlBorder = Color3.fromRGB(184, 192, 208),
+			Divider = Color3.fromRGB(210, 216, 228),
+			Text = Color3.fromRGB(24, 28, 36),
+		},
+		["Ice Cyan"] = {
+			Accent = Color3.fromRGB(72, 216, 242),
+			AccentDeep = Color3.fromRGB(26, 116, 146),
+			AccentSoft = Color3.fromRGB(162, 242, 255),
+			OuterBg = Color3.fromRGB(8, 11, 14),
+			PanelBg = Color3.fromRGB(11, 16, 20),
+			SectionBg = Color3.fromRGB(14, 21, 26),
+			ControlBg = Color3.fromRGB(19, 28, 35),
+			ShellBorder = Color3.fromRGB(24, 38, 48),
+			ControlBorder = Color3.fromRGB(36, 54, 68),
+			Divider = Color3.fromRGB(18, 28, 36),
+			Text = Color3.fromRGB(226, 240, 246),
+		},
+		["Amber Gold"] = {
+			Accent = Color3.fromRGB(244, 180, 64),
+			AccentDeep = Color3.fromRGB(152, 98, 22),
+			AccentSoft = Color3.fromRGB(255, 220, 142),
+			OuterBg = Color3.fromRGB(12, 10, 8),
+			PanelBg = Color3.fromRGB(17, 14, 11),
+			SectionBg = Color3.fromRGB(22, 18, 14),
+			ControlBg = Color3.fromRGB(30, 25, 19),
+			ShellBorder = Color3.fromRGB(40, 32, 22),
+			ControlBorder = Color3.fromRGB(56, 44, 30),
+			Divider = Color3.fromRGB(28, 22, 16),
+			Text = Color3.fromRGB(242, 236, 224),
+		},
+		["Sakura"] = {
+			Accent = Color3.fromRGB(252, 134, 186),
+			AccentDeep = Color3.fromRGB(158, 62, 108),
+			AccentSoft = Color3.fromRGB(255, 196, 224),
+			OuterBg = Color3.fromRGB(12, 9, 12),
+			PanelBg = Color3.fromRGB(17, 13, 17),
+			SectionBg = Color3.fromRGB(22, 17, 22),
+			ControlBg = Color3.fromRGB(30, 22, 30),
+			ShellBorder = Color3.fromRGB(42, 28, 40),
+			ControlBorder = Color3.fromRGB(58, 38, 56),
+			Divider = Color3.fromRGB(28, 20, 28),
+			Text = Color3.fromRGB(242, 232, 240),
+		},
+		["Obsidian"] = {
+			Accent = Color3.fromRGB(210, 214, 224),
+			AccentDeep = Color3.fromRGB(96, 100, 112),
+			AccentSoft = Color3.fromRGB(245, 247, 252),
+			OuterBg = Color3.fromRGB(7, 7, 9),
+			PanelBg = Color3.fromRGB(11, 11, 14),
+			SectionBg = Color3.fromRGB(14, 14, 18),
+			ControlBg = Color3.fromRGB(20, 20, 25),
+			ShellBorder = Color3.fromRGB(28, 28, 34),
+			ControlBorder = Color3.fromRGB(42, 42, 52),
+			Divider = Color3.fromRGB(20, 20, 26),
+			Text = Color3.fromRGB(234, 236, 240),
+		},
+		["Midnight"] = {
+			Accent = Color3.fromRGB(96, 128, 255),
+			AccentDeep = Color3.fromRGB(42, 58, 152),
+			AccentSoft = Color3.fromRGB(168, 188, 255),
+			OuterBg = Color3.fromRGB(6, 8, 16),
+			PanelBg = Color3.fromRGB(9, 12, 24),
+			SectionBg = Color3.fromRGB(12, 16, 30),
+			ControlBg = Color3.fromRGB(18, 24, 42),
+			ShellBorder = Color3.fromRGB(24, 32, 58),
+			ControlBorder = Color3.fromRGB(36, 48, 82),
+			Divider = Color3.fromRGB(18, 24, 44),
+			Text = Color3.fromRGB(224, 232, 248),
+		},
 	}
 
 	local BgSec = SettingsTab:AddSection("Background Visuals", "Right")
-	BgSec:AddDropdown({ Text = "Background Style", Options = Window.BackgroundOptions, Default = "None", Tooltip = "Choose an animated background visual or Katana anime art for the main GUI.", Callback = function(s) Window.SetBackground(s) end })
-	BgSec:AddSlider({ Text = "BG Opacity", Min = 10, Max = 100, Default = 65, Step = 1, Suffix = "%", Callback = function(v) Window.SetBackgroundOpacity(v / 100) end })
-	BgSec:AddSlider({ Text = "BG Speed", Min = 0.2, Max = 2.5, Default = 1.0, Step = 0.1, Decimals = 1, Suffix = "x", Callback = function(v) AnimConfig.BackgroundSpeed = v end })
-	BgSec:AddToggleColor({ Text = "Custom BG Color", Default = false, Color = Theme.Accent, Tooltip = "Override the color used by animated background visuals.", Callback = function(on, c) AnimConfig.UseCustomBgColor = on; AnimConfig.BackgroundColor = c; if AnimConfig.BackgroundStyle ~= "None" then Window.SetBackground(AnimConfig.BackgroundStyle) end end })
+	BgSec:AddDropdown({ Text = "Background Style", Options = Window.BackgroundOptions, Default = AnimConfig.BackgroundStyle, Tooltip = "Choose an animated background visual or Katana anime art for the main GUI.", Callback = function(s) Window.SetBackground(s); AshuraSettingsStore.ScheduleSave() end })
+	BgSec:AddSlider({ Text = "BG Opacity", Min = 10, Max = 100, Default = math.floor(AnimConfig.BackgroundOpacity * 100 + 0.5), Step = 1, Suffix = "%", Callback = function(v) Window.SetBackgroundOpacity(v / 100); AshuraSettingsStore.ScheduleSave() end })
+	BgSec:AddSlider({ Text = "BG Speed", Min = 0.2, Max = 2.5, Default = AnimConfig.BackgroundSpeed, Step = 0.1, Decimals = 1, Suffix = "x", Callback = function(v) AnimConfig.BackgroundSpeed = v; AshuraSettingsStore.ScheduleSave() end })
+	BgSec:AddToggleColor({ Text = "Custom BG Color", Default = AnimConfig.UseCustomBgColor, Color = AnimConfig.BackgroundColor, Tooltip = "Override the color used by animated background visuals.", Callback = function(on, c) AnimConfig.UseCustomBgColor = on; AnimConfig.BackgroundColor = c; if AnimConfig.BackgroundStyle ~= "None" then Window.SetBackground(AnimConfig.BackgroundStyle) end; AshuraSettingsStore.ScheduleSave() end })
 
 	local ThemeSec = SettingsTab:AddSection("Theming", "Right")
 	local pA = ThemeSec:AddColorPicker({ Text = "Accent", Default = Theme.Accent, Callback = function(c) Theme.Accent = c; Theme.AccentSoft = c:Lerp(Color3.new(1,1,1), 0.45); Theme.AccentDeep = c:Lerp(Color3.new(0,0,0), 0.45); notifyThemeChange() end })
@@ -4824,7 +4914,7 @@ local function populateAshuraSettings(SettingsTab: any, Window: any)
 		notifyThemeChange()
 	end
 
-	local themeDD = ThemeSec:AddDropdown({ Text = "Themes", Options = { "Ashura Blue", "Crimson", "Emerald", "Violet" }, Default = "Ashura Blue", Callback = function(n) if SavedThemes[n] then applyTheme(SavedThemes[n]) end end })
+	local themeDD = ThemeSec:AddDropdown({ Text = "Themes", Options = { "Ashura Blue", "Ashura White", "Crimson", "Emerald", "Violet", "Ice Cyan", "Amber Gold", "Sakura", "Obsidian", "Midnight" }, Default = "Ashura Blue", Callback = function(n) if SavedThemes[n] then applyTheme(SavedThemes[n]) end end })
 
 
 	local ThemeCfgSec = SettingsTab:AddSection("Theme Config", "Right")
@@ -4844,7 +4934,7 @@ local function populateAshuraSettings(SettingsTab: any, Window: any)
 			local name = thList.Get() or thInput.Get()
 			if name and name ~= "" then
 				local ok = AshuraConfig.LoadTheme(name)
-				if ok then notifyThemeChange(); if Window.SetBackground then Window.SetBackground(AnimConfig.BackgroundStyle) end end
+				if ok then pA:Set(Theme.Accent); pO:Set(Theme.ShellBorder); pS:Set(Theme.SectionBg); pW:Set(Theme.OuterBg); pC:Set(Theme.ControlBg); pT:Set(Theme.Text); notifyThemeChange(); if Window.SetBackground then Window.SetBackground(AnimConfig.BackgroundStyle) end; if Window.SetBackgroundOpacity then Window.SetBackgroundOpacity(AnimConfig.BackgroundOpacity) end; AshuraSettingsStore.ScheduleSave() end
 			end
 		end },
 	})
@@ -5165,7 +5255,7 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 	end
 	local opts = options or {}
 	local titleText = opts.Title or "Ashura.Lib"
-	local buildText = opts.Build or "v8.3"
+	local buildText = opts.Build or "v8.5"
 	local curSize = opts.Size or Vector2.new(604, 448)
 	local DOCK_W, DOCK_GAP, FOOTER_H, PAD = 84, 5, 26, 8
 	local MIN_SIZE, MAX_SIZE = Vector2.new(500, 360), Vector2.new(980, 720)
@@ -7723,6 +7813,7 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 		end)
 	end
 
+	local refreshFriendsInServer: (Player?) -> () = function() end
 	local function updatePlayerInfo()
 		for _, ch in ipairs(plFriendsScroll:GetChildren()) do
 			if ch:IsA("TextButton") then ch:Destroy() end
@@ -7739,13 +7830,21 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 			local fc = friendsCache[selectedPlayer.UserId]
 			local allPrio = false
 			if fc and not fc.busy and fc.list and #fc.list > 0 then
+				local eligible = 0
 				allPrio = true
 				for _, item in ipairs(fc.list) do
-					if item.plr and item.plr.Parent and not getFlags(item.plr.UserId).Priority then
-						allPrio = false
-						break
+					if item.plr and item.plr.Parent then
+						local fFlags = getFlags(item.plr.UserId)
+						if not fFlags.Whitelist then
+							eligible += 1
+							if not fFlags.Priority then
+								allPrio = false
+								break
+							end
+						end
 					end
 				end
+				if eligible == 0 then allPrio = false end
 			end
 			btnPrioritizeFriends.Text = allPrio and "Unprioritize Friends" or "Prioritize Friends"
 		end
@@ -7807,7 +7906,7 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 		end
 	end
 
-	local function refreshFriendsInServer(plr: Player?)
+	refreshFriendsInServer = function(plr: Player?)
 		if not plr or not plr.Parent then return end
 		local uid = plr.UserId
 		if friendsCache[uid] and friendsCache[uid].busy then return end
@@ -7865,33 +7964,51 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 			task.delay(1.2, function() if btnPrioritizeFriends.Parent then updatePlayerInfo() end end)
 			return
 		end
+		local eligible = 0
 		local allPrio = true
 		for _, item in ipairs(fc.list) do
-			if item.plr and item.plr.Parent and not getFlags(item.plr.UserId).Priority then
-				allPrio = false
-				break
+			if item.plr and item.plr.Parent then
+				local fFlags = getFlags(item.plr.UserId)
+				if not fFlags.Whitelist then
+					eligible += 1
+					if not fFlags.Priority then
+						allPrio = false
+						break
+					end
+				end
 			end
 		end
+		if eligible == 0 then
+			btnPrioritizeFriends.Text = "All Whitelisted"
+			AshuraNotify.Show(screenGui, "Skipped Whitelisted", "All in-server friends of " .. p.DisplayName .. " are whitelisted.", 4)
+			task.delay(1.3, function() if btnPrioritizeFriends.Parent then updatePlayerInfo() end end)
+			return
+		end
 		local targetVal = not allPrio
-		local n = 0
+		local n, skipped = 0, 0
 		for _, item in ipairs(fc.list) do
 			if item.plr and item.plr.Parent then
 				local fl = getFlags(item.plr.UserId)
-				fl.Priority = targetVal
-				if targetVal then fl.Whitelist = false; fl.Friendly = false end
-				AshuraPlayerStore.Set(item.plr.UserId, fl)
-				n += 1
+				if fl.Whitelist then
+					skipped += 1
+				else
+					fl.Priority = targetVal
+					if targetVal then fl.Friendly = false end
+					AshuraPlayerStore.Set(item.plr.UserId, fl)
+					n += 1
+				end
 			end
 		end
 		refreshListVisuals()
 		updatePlayerInfo()
 		spawnClickParticles(particleLayer, btnPrioritizeFriends.AbsolutePosition + btnPrioritizeFriends.AbsoluteSize * 0.5, 6, targetVal and Color3.fromRGB(238, 174, 72) or Color3.fromRGB(160, 170, 185))
+		local skipNote = (skipped > 0) and (" (" .. tostring(skipped) .. " whitelisted skipped)") or ""
 		if targetVal then
 			btnPrioritizeFriends.Text = "Prioritized (" .. tostring(n) .. ")"
-			AshuraNotify.Show(screenGui, "Friends Prioritized", tostring(n) .. " friend(s) of " .. p.DisplayName .. " set to Priority.", 4)
+			AshuraNotify.Show(screenGui, "Friends Prioritized", tostring(n) .. " friend(s) of " .. p.DisplayName .. " set to Priority" .. skipNote .. ".", 4)
 		else
 			btnPrioritizeFriends.Text = "Unprioritized (" .. tostring(n) .. ")"
-			AshuraNotify.Show(screenGui, "Friends Unprioritized", "Removed Priority from " .. tostring(n) .. " friend(s) of " .. p.DisplayName .. ".", 4)
+			AshuraNotify.Show(screenGui, "Friends Unprioritized", "Removed Priority from " .. tostring(n) .. " friend(s) of " .. p.DisplayName .. skipNote .. ".", 4)
 		end
 		task.delay(1.3, function() if btnPrioritizeFriends.Parent then updatePlayerInfo() end end)
 	end)
@@ -8115,7 +8232,7 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 			end)
 		end
 	end
-	plCloseBtn.MouseButton1Click:Connect(function() playClickSound(); setPlayerListVisible(false) end)
+	plCloseBtn.MouseButton1Click:Connect(function() playClickSound(); plOpen = false; setPlayerListVisible(false); syncDockStatesRef() end)
 
 	onThemeChange(function()
 		plWindow.BackgroundColor3 = Theme.OuterBg
@@ -8189,7 +8306,7 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 		}, bottomDock)
 		local holder = create("Frame", { Size = UDim2.fromOffset(18, 18), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.46), BackgroundTransparency = 1, ZIndex = 22 }, b)
 		local glyphParts = buildGlyph(holder)
-		local ind = create("Frame", { Size = UDim2.fromOffset(16, 2), AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -1), BackgroundColor3 = Theme.Accent, BorderSizePixel = 0, ZIndex = 22 }, b)
+		local ind = create("Frame", { Size = UDim2.fromOffset(16, 2), AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -1), BackgroundColor3 = Theme.Accent, BorderSizePixel = 0, Visible = false, ZIndex = 22 }, b)
 		attachHoverSheen(b)
 		b.MouseEnter:Connect(function() playHoverSound() end)
 		b.MouseButton1Click:Connect(function() playClickSound(); onClick() end)
@@ -8199,10 +8316,12 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 	end
 
 	local function setDockActive(rec: any, active: boolean)
+		if not rec then return end
 		local col = active and Theme.AccentSoft or Theme.TextDim
 		for _, p in ipairs(rec.parts) do p.BackgroundColor3 = col end
 		rec.ind.BackgroundColor3 = Theme.Accent
 		rec.ind.BackgroundTransparency = active and 0 or 1
+		rec.ind.Visible = active
 	end
 
 	local dHome, dPlayers, dKeybinds, dWatermark
@@ -8305,7 +8424,7 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 		kbTitle.TextColor3 = Theme.Text; kbCount.TextColor3 = Theme.TextMuted
 		rebuildKeybindList()
 	end)
-	kbCloseBtn.MouseButton1Click:Connect(function() playClickSound(); setKeybindListVisibleRef(false) end)
+	kbCloseBtn.MouseButton1Click:Connect(function() playClickSound(); kbOpen = false; setKeybindListVisibleRef(false); syncDockStatesRef() end)
 	end -- end Keybind List local register scope
 
 	local uiVisible = true
@@ -8470,11 +8589,11 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 	end -- end Watermark local register scope
 
 	local function syncDockStates()
-		setDockActive(dHome, uiVisible and mainOpen)
-		setDockActive(dPlayers, uiVisible and plOpen)
-		setDockActive(dKeybinds, uiVisible and kbOpen)
-		setDockActive(dWatermark, uiVisible and wmOpen)
-		if Window._dConsole then setDockActive(Window._dConsole, uiVisible and Window.ConsoleOpen) end
+		setDockActive(dHome, mainOpen and rootGroup.Visible)
+		setDockActive(dPlayers, plOpen)
+		setDockActive(dKeybinds, kbOpen)
+		setDockActive(dWatermark, wmOpen)
+		if Window._dConsole then setDockActive(Window._dConsole, Window.ConsoleOpen == true) end
 	end
 
 	local function setWatermarkVisible(vis: boolean, skipFX: boolean?)
@@ -8598,14 +8717,10 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 				playTransitionFX("in", bottomDock)
 			end
 			if plWasOpen then setPlayerListVisible(true, true) end
-			if kbWasOpen then setKeybindListVisible(true, true) end
-			if wmWasOpen then setWatermarkVisible(true, true) end
 			if Window._csWasOpen and Window.SetConsoleVisible then Window.SetConsoleVisible(true, true) end
 			syncDockStates()
 		else
 			plWasOpen = plOpen
-			kbWasOpen = kbOpen
-			wmWasOpen = wmOpen
 			Window._csWasOpen = Window.ConsoleOpen
 			syncCursor(false)
 			syncMovementBind(false)
@@ -8625,8 +8740,6 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 				playTransitionFX("out", bottomDock)
 			end
 			if plOpen then setPlayerListVisible(false, true) end
-			if kbOpen then setKeybindListVisible(false, true) end
-			if wmOpen then setWatermarkVisible(false, true) end
 			if Window.ConsoleOpen and Window.SetConsoleVisible then Window.SetConsoleVisible(false, true) end
 			animTween(bottomDock, { GroupTransparency = 1 }, dur)
 			fadeShadowHost(dockShadowHost, 1, dur)
