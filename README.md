@@ -1,5 +1,5 @@
 # Ashura.LIB
-made my own first ui lib gng Discord: iiv.exe 
+made my own first ui lib gng Discord: iiv.exe feel free to edit sources just give credit code is half coded half ai but optimized
 ```
 -- ===========================================================================
 -- Ashura.Lib v7.0 - Example Usage & Complete API Reference
