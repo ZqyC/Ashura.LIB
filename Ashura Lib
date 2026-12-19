@@ -63,6 +63,7 @@ local AnimConfig = {
 	BackgroundSpeed   = 1.0,
 	UseCustomBgColor  = false,
 	BackgroundColor   = Color3.fromRGB(86, 164, 248),
+	DockSide          = "Right",
 }
 
 local HOVER_SOUND_ID = "rbxassetid://80686155065976"
@@ -1264,13 +1265,8 @@ local function createCharacterPreview(rootGroup: Frame, particleLayer: Frame, wa
 	}, rootGroup)
 	local pStroke = attachWaveBorder(panel, waveList, "ShellBorder", 1.0, 1)
 	pStroke.Transparency = 1
-	panel:GetPropertyChangedSignal("Visible"):Connect(function() cpShadow.Visible = panel.Visible end)
 	panel:GetPropertyChangedSignal("Position"):Connect(function() cpShadow.Position = panel.Position end)
-
-	local hdr = create("Frame", { Size = UDim2.new(1, -14, 0, 20), Position = UDim2.fromOffset(7, 4), BackgroundTransparency = 1 }, panel)
-	local hLbl = create("TextLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "Character Preview", TextColor3 = Theme.Text, FontFace = FONT_BOLD, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left }, hdr)
-
-	local vpWrap = create("Frame", { Size = UDim2.new(1, -14, 0, 166), Position = UDim2.fromOffset(7, 26), BackgroundColor3 = Theme.PanelBg, BorderSizePixel = 0 }, panel)
+	local vpWrap = create("Frame", { Size = UDim2.new(1, -14, 0, 185), Position = UDim2.fromOffset(7, 7), BackgroundColor3 = Theme.PanelBg, BorderSizePixel = 0 }, panel)
 	local vpStroke = sharpStroke(vpWrap, Theme.ControlBorder, 1, 0)
 	local vpFrame = create("ViewportFrame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Ambient = Color3.fromRGB(165, 175, 195), LightColor = Color3.fromRGB(255, 255, 255), LightDirection = Vector3.new(-1, -1, -1) }, vpWrap)
 	local cam = create("Camera", { FieldOfView = 36 }, vpFrame)
@@ -1313,23 +1309,45 @@ local function createCharacterPreview(rootGroup: Frame, particleLayer: Frame, wa
 		end
 	end
 
-	local function loadLocalAvatar()
+	local function loadNeutralDummy()
 		if cloneRig then cloneRig:Destroy(); cloneRig = nil end
-		local char = LocalPlayer and LocalPlayer.Character
-		if not char then return end
-		local prevArch = char.Archivable; char.Archivable = true
-		local okC, cloned = pcall(function() return char:Clone() end)
-		char.Archivable = prevArch
-		if not okC or not cloned then return end
-		normalizeRigUpright(cloned)
-		cloned.Parent = worldModel
-		cloneRig = cloned
+		local dummy = Instance.new("Model")
+		dummy.Name = "AshuraDummy"
+		local function makePart(name: string, size: Vector3, cf: CFrame, col: Color3)
+			local p = Instance.new("Part")
+			p.Name = name
+			p.Size = size
+			p.CFrame = cf
+			p.Anchored = true
+			p.CanCollide = false
+			p.Color = col
+			p.Material = Enum.Material.SmoothPlastic
+			p.TopSurface = Enum.SurfaceType.Smooth
+			p.BottomSurface = Enum.SurfaceType.Smooth
+			p.Parent = dummy
+			return p
+		end
+		local skinCol = Color3.fromRGB(168, 174, 184)
+		local torsoCol = Color3.fromRGB(110, 118, 130)
+		local legCol = Color3.fromRGB(82, 88, 98)
+		makePart("Torso", Vector3.new(2, 2, 1), CFrame.new(0, 0.5, 0), torsoCol)
+		local head = makePart("Head", Vector3.new(1.2, 1.2, 1.2), CFrame.new(0, 2.1, 0), skinCol)
+		local hm = Instance.new("SpecialMesh")
+		hm.MeshType = Enum.MeshType.Head
+		hm.Scale = Vector3.new(1.25, 1.25, 1.25)
+		hm.Parent = head
+		makePart("Left Arm", Vector3.new(1, 2, 1), CFrame.new(-1.5, 0.5, 0), skinCol)
+		makePart("Right Arm", Vector3.new(1, 2, 1), CFrame.new(1.5, 0.5, 0), skinCol)
+		makePart("Left Leg", Vector3.new(1, 2, 1), CFrame.new(-0.5, -1.5, 0), legCol)
+		makePart("Right Leg", Vector3.new(1, 2, 1), CFrame.new(0.5, -1.5, 0), legCol)
+		dummy.Parent = worldModel
+		cloneRig = dummy
 		rigCenter = Vector3.new(0, 0.25, 0)
 		defaultZoom = computeFitDist(cam.FieldOfView)
 		zoomDist = defaultZoom
 		setZoomVisual(zoomDist)
 	end
-	task.defer(loadLocalAvatar)
+	task.defer(loadNeutralDummy)
 
 	local autoRotate = true
 	local freeOrbit = true
@@ -1369,11 +1387,27 @@ local function createCharacterPreview(rootGroup: Frame, particleLayer: Frame, wa
 		local st = default
 		local r = create("TextButton", { Size = UDim2.new(1, 0, 0, 14), BackgroundTransparency = 1, Text = "", AutoButtonColor = false }, ctrlArea)
 		local b = create("Frame", { Size = UDim2.fromOffset(10, 10), AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0, 0.5), BackgroundColor3 = Theme.OuterBg, BorderSizePixel = 0 }, r)
-		sharpStroke(b, Theme.ControlBorder, 1, 0)
-		local f = create("Frame", { Size = UDim2.fromOffset(6, 6), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), BackgroundColor3 = Theme.Accent, BackgroundTransparency = st and 0 or 1, BorderSizePixel = 0 }, b)
-		create("TextLabel", { Size = UDim2.new(1, -16, 1, 0), Position = UDim2.fromOffset(16, 0), BackgroundTransparency = 1, Text = text, TextColor3 = Theme.TextMuted, FontFace = FONT_REG, TextSize = 10, TextXAlignment = Enum.TextXAlignment.Left }, r)
-		r.MouseButton1Click:Connect(function() st = not st; animTween(f, { BackgroundTransparency = st and 0 or 1 }, 0.1); cb(st) end)
-		onThemeChange(function() f.BackgroundColor3 = Theme.Accent end)
+		local bSt = sharpStroke(b, Theme.ControlBorder, 1, 0)
+		local f = create("Frame", { Size = st and UDim2.fromOffset(6, 6) or UDim2.fromOffset(2, 2), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), BackgroundColor3 = Theme.Accent, BackgroundTransparency = st and 0 or 1, BorderSizePixel = 0 }, b)
+		local lbl = create("TextLabel", { Size = UDim2.new(1, -16, 1, 0), Position = UDim2.fromOffset(16, 0), BackgroundTransparency = 1, Text = text, TextColor3 = st and Theme.Text or Theme.TextMuted, FontFace = FONT_REG, TextSize = 10, TextXAlignment = Enum.TextXAlignment.Left }, r)
+		r.MouseEnter:Connect(function()
+			playHoverSound()
+			animTween(bSt, { Color = Theme.Accent }, 0.14)
+			animTween(lbl, { TextColor3 = Theme.Text }, 0.14)
+		end)
+		r.MouseLeave:Connect(function()
+			animTween(bSt, { Color = Theme.ControlBorder }, 0.16)
+			animTween(lbl, { TextColor3 = st and Theme.Text or Theme.TextMuted }, 0.16)
+		end)
+		r.MouseButton1Click:Connect(function()
+			st = not st
+			playClickSound()
+			spawnClickParticles(particleLayer, b.AbsolutePosition + b.AbsoluteSize * 0.5, 6, Theme.Accent)
+			animTween(f, { Size = st and UDim2.fromOffset(6, 6) or UDim2.fromOffset(2, 2), BackgroundTransparency = st and 0 or 1 }, 0.14)
+			animTween(lbl, { TextColor3 = st and Theme.Text or Theme.TextMuted }, 0.14)
+			cb(st)
+		end)
+		onThemeChange(function() f.BackgroundColor3 = Theme.Accent; bSt.Color = Theme.ControlBorder end)
 	end
 
 	local function miniSlider(text: string, lo: number, hi: number, init: number, cb: (number) -> ())
@@ -1406,12 +1440,20 @@ local function createCharacterPreview(rootGroup: Frame, particleLayer: Frame, wa
 
 	onThemeChange(function()
 		panel.BackgroundColor3 = Theme.OuterBg; pStroke.Color = Theme.ShellBorder
-		hLbl.TextColor3 = Theme.Text; vpWrap.BackgroundColor3 = Theme.PanelBg; vpStroke.Color = Theme.ControlBorder
+		vpWrap.BackgroundColor3 = Theme.PanelBg; vpStroke.Color = Theme.ControlBorder
 		resetBtn.BackgroundColor3 = Theme.ControlBg; resetBtn.TextColor3 = Theme.Text
 	end)
 
 	local shown = false
 	local showToken = 0
+	local cpSide = "Left"
+	local mainWidth = 604
+	local function targetX(): number
+		return (cpSide == "Right") and (mainWidth + GAP) or -(PW + GAP)
+	end
+	local function slideDir(): number
+		return (cpSide == "Right") and 12 or -12
+	end
 	return {
 		Animate = function(dt: number)
 			if not panel.Visible or not cloneRig then return end
@@ -1420,24 +1462,41 @@ local function createCharacterPreview(rootGroup: Frame, particleLayer: Frame, wa
 			local offset = Vector3.new(math.sin(ry) * math.cos(rp), math.sin(rp), math.cos(ry) * math.cos(rp)) * zoomDist
 			cam.CFrame = CFrame.lookAt(rigCenter + offset, rigCenter)
 		end,
+		SetSide = function(side: string, mw: number?)
+			cpSide = side
+			if mw then mainWidth = mw end
+			local tx = targetX()
+			animTween(panel, { Position = UDim2.fromOffset(tx, 0) }, 0.22)
+			cpShadow.Position = UDim2.fromOffset(tx, 0)
+		end,
 		SetVisible = function(v: boolean)
 			if v == shown then return end
 			shown = v; showToken += 1
 			local tok = showToken
+			local dur = (AnimConfig.TransitionStyle == "None") and 0.01 or 0.24
+			local tx = targetX()
 			if v then
-				if not cloneRig then loadLocalAvatar() end
+				if not cloneRig then loadNeutralDummy() end
+				setShadowHostAlpha(cpShadow, 1)
 				panel.Visible = true
+				cpShadow.Visible = true
 				panel.GroupTransparency = 1
 				pStroke.Transparency = 1
-				panel.Position = UDim2.fromOffset(-(PW + GAP + 12), 0)
-				animTween(panel, { GroupTransparency = 0, Position = UDim2.fromOffset(-(PW + GAP), 0) }, 0.24)
-				animTween(pStroke, { Transparency = 0 }, 0.24)
+				panel.Position = UDim2.fromOffset(tx + slideDir(), 0)
+				cpShadow.Position = panel.Position
+				animTween(panel, { GroupTransparency = 0, Position = UDim2.fromOffset(tx, 0) }, dur)
+				animTween(pStroke, { Transparency = 0 }, dur)
+				fadeShadowHost(cpShadow, 0, dur)
 				task.delay(0.05, function() if tok == showToken and panel.Visible then spawnEdgeParticles(particleLayer, panel.AbsolutePosition, panel.AbsoluteSize, 10) end end)
 			else
-				animTween(pStroke, { Transparency = 1 }, 0.16)
-				local tw = animTween(panel, { GroupTransparency = 1, Position = UDim2.fromOffset(-(PW + GAP + 10), 0) }, 0.18)
+				animTween(pStroke, { Transparency = 1 }, dur)
+				fadeShadowHost(cpShadow, 1, dur)
+				local tw = animTween(panel, { GroupTransparency = 1, Position = UDim2.fromOffset(tx + slideDir(), 0) }, dur)
 				tw.Completed:Connect(function()
-					if tok == showToken and not shown then panel.Visible = false end
+					if tok == showToken and not shown then
+						panel.Visible = false
+						cpShadow.Visible = false
+					end
 				end)
 			end
 		end,
@@ -4112,7 +4171,7 @@ local function buildAshuraConsole(ctx: any): (boolean, boolean?) -> ()
 			fadeShadowHost(csShadow, 0, dur)
 			if not skipFX and ctx.playTransitionFX then ctx.playTransitionFX("in", csWin) end
 		else
-			local dur = (AnimConfig.TransitionStyle == "None") and 0.01 or 0.2
+			local dur = (AnimConfig.TransitionStyle == "None") and 0.01 or 0.24
 			if not skipFX and ctx.playTransitionFX then ctx.playTransitionFX("out", csWin) end
 			animTween(csStroke, { Transparency = 1 }, dur)
 			fadeShadowHost(csShadow, 1, dur)
@@ -4532,25 +4591,25 @@ local function populateAshuraSettings(SettingsTab: any, Window: any)
 	})
 
 	local MenuSec = SettingsTab:AddSection("Menu", "Left")
-	MenuSec:AddDropdown({ Text = "Easing Style", Options = { "Cubic", "Quad", "Quart", "Quint", "Exponential", "Sine", "Linear" }, Default = "Cubic", Callback = function(n) AnimConfig.EasingStyle = (Enum.EasingStyle :: any)[n] or Enum.EasingStyle.Cubic end })
-	MenuSec:AddDropdown({ Text = "Easing Direction", Options = { "Out", "InOut", "In" }, Default = "Out", Callback = function(n) AnimConfig.EasingDirection = (Enum.EasingDirection :: any)[n] or Enum.EasingDirection.Out end })
-	MenuSec:AddSlider({ Text = "Tween Speed", Min = 0.05, Max = 0.6, Default = 0.22, Step = 0.01, Decimals = 2, Suffix = "s", Callback = function(v) AnimConfig.Speed = v end })
-	MenuSec:AddToggle({ Text = "Outline Animation", Default = true, Tooltip = "Toggle animated wave borders on the window, previews, and sections.", Callback = function(v) AnimConfig.OutlinesEnabled = v end })
-	MenuSec:AddDropdown({ Text = "Outline Style", Options = { "Wave", "Comet", "Flash", "Pulse", "Glow", "Solid" }, Default = "Wave", Callback = function(m) AnimConfig.OutlineStyle = m end })
-	MenuSec:AddToggleColor({ Text = "Custom Outline Color", Default = false, Color = Theme.Accent, Tooltip = "Override the theme outline animation color.", Callback = function(on, c) AnimConfig.UseCustomOutline = on; AnimConfig.OutlineColor = c; notifyThemeChange() end })
-	MenuSec:AddSlider({ Text = "Outline Thickness", Min = 1, Max = 4, Default = 1.5, Step = 0.5, Decimals = 1, Callback = function(v) AnimConfig.OutlineThickness = v end })
-	MenuSec:AddSlider({ Text = "Outline Length", Min = 0.4, Max = 2.0, Default = 1.0, Step = 0.1, Decimals = 1, Callback = function(v) AnimConfig.OutlineLength = v end })
-	MenuSec:AddSlider({ Text = "Outline Glow", Min = 10, Max = 100, Default = 85, Step = 1, Suffix = "%", Callback = function(v) AnimConfig.OutlineGlow = v / 100 end })
-	MenuSec:AddSlider({ Text = "Shadow Size", Min = 0, Max = 28, Default = 14, Step = 1, Callback = function(v) AnimConfig.ShadowSize = v; refreshShadows() end })
-	MenuSec:AddSlider({ Text = "Wave Speed", Min = 5, Max = 140, Default = 34, Step = 1, Callback = function(v) AnimConfig.WaveSpeed = v end })
-	MenuSec:AddToggle({ Text = "Custom GUI Cursor", Default = true, Tooltip = "Replaces the default Roblox cursor with an animated Ashura cursor while open.", Callback = function(v) AnimConfig.CustomCursor = v; Window.SyncCursor() end })
-	MenuSec:AddToggle({ Text = "Suspend Movement", Default = false, Tooltip = "Freezes WASD/Arrow character movement while the GUI is open.", Callback = function(v) AnimConfig.SuspendMovement = v; Window.SyncMovement() end })
-	MenuSec:AddDropdown({ Text = "UI Transition", Options = { "Itachi Crows", "Particles", "Embers", "Fade Only", "None" }, Default = "Itachi Crows", Callback = function(m) AnimConfig.TransitionStyle = m end })
-	MenuSec:AddToggle({ Text = "Transition Audio", Default = true, Tooltip = "Plays Itachi crows fade-out and air woosh fade-in audio when opening or hiding the UI.", Callback = function(v) AnimConfig.TransitionAudio = v end })
-	MenuSec:AddToggle({ Text = "Menu Audio", Default = true, Tooltip = "Enables hover and click UI sound effects.", Callback = function(v) AnimConfig.MenuAudio = v end })
-	MenuSec:AddSlider({ Text = "Audio Volume", Min = 0, Max = 100, Default = 35, Step = 1, Suffix = "%", Callback = function(v) AnimConfig.AudioVolume = v / 100 end })
-	MenuSec:AddToggle({ Text = "Drag Grid", Default = true, Callback = function(v) AnimConfig.GridEnabled = v end })
-	MenuSec:AddToggle({ Text = "Drag Particles", Default = true, Callback = function(v) AnimConfig.ParticlesEnabled = v end })
+	MenuSec:AddDropdown({ Text = "Easing Style", Options = { "Cubic", "Quad", "Quart", "Quint", "Exponential", "Sine", "Linear" }, Default = AnimConfig.EasingStyle.Name, Callback = function(n) AnimConfig.EasingStyle = (Enum.EasingStyle :: any)[n] or Enum.EasingStyle.Cubic; AshuraSettingsStore.ScheduleSave() end })
+	MenuSec:AddDropdown({ Text = "Easing Direction", Options = { "Out", "InOut", "In" }, Default = AnimConfig.EasingDirection.Name, Callback = function(n) AnimConfig.EasingDirection = (Enum.EasingDirection :: any)[n] or Enum.EasingDirection.Out; AshuraSettingsStore.ScheduleSave() end })
+	MenuSec:AddSlider({ Text = "Tween Speed", Min = 0.05, Max = 0.6, Default = AnimConfig.Speed, Step = 0.01, Decimals = 2, Suffix = "s", Callback = function(v) AnimConfig.Speed = v; AshuraSettingsStore.ScheduleSave() end })
+	MenuSec:AddToggle({ Text = "Outline Animation", Default = AnimConfig.OutlinesEnabled, Tooltip = "Toggle animated wave borders on the window, previews, and sections.", Callback = function(v) AnimConfig.OutlinesEnabled = v; AshuraSettingsStore.ScheduleSave() end })
+	MenuSec:AddDropdown({ Text = "Outline Style", Options = { "Wave", "Comet", "Flash", "Pulse", "Glow", "Solid" }, Default = AnimConfig.OutlineStyle, Callback = function(m) AnimConfig.OutlineStyle = m; AshuraSettingsStore.ScheduleSave() end })
+	MenuSec:AddToggleColor({ Text = "Custom Outline Color", Default = AnimConfig.UseCustomOutline, Color = AnimConfig.OutlineColor, Tooltip = "Override the theme outline animation color.", Callback = function(on, c) AnimConfig.UseCustomOutline = on; AnimConfig.OutlineColor = c; notifyThemeChange(); AshuraSettingsStore.ScheduleSave() end })
+	MenuSec:AddSlider({ Text = "Outline Thickness", Min = 1, Max = 4, Default = AnimConfig.OutlineThickness, Step = 0.5, Decimals = 1, Callback = function(v) AnimConfig.OutlineThickness = v; AshuraSettingsStore.ScheduleSave() end })
+	MenuSec:AddSlider({ Text = "Outline Length", Min = 0.4, Max = 2.0, Default = AnimConfig.OutlineLength, Step = 0.1, Decimals = 1, Callback = function(v) AnimConfig.OutlineLength = v; AshuraSettingsStore.ScheduleSave() end })
+	MenuSec:AddSlider({ Text = "Outline Glow", Min = 10, Max = 100, Default = math.floor(AnimConfig.OutlineGlow * 100 + 0.5), Step = 1, Suffix = "%", Callback = function(v) AnimConfig.OutlineGlow = v / 100; AshuraSettingsStore.ScheduleSave() end })
+	MenuSec:AddSlider({ Text = "Shadow Size", Min = 0, Max = 28, Default = AnimConfig.ShadowSize, Step = 1, Callback = function(v) AnimConfig.ShadowSize = v; refreshShadows(); AshuraSettingsStore.ScheduleSave() end })
+	MenuSec:AddSlider({ Text = "Wave Speed", Min = 5, Max = 140, Default = AnimConfig.WaveSpeed, Step = 1, Callback = function(v) AnimConfig.WaveSpeed = v; AshuraSettingsStore.ScheduleSave() end })
+	MenuSec:AddToggle({ Text = "Custom GUI Cursor", Default = AnimConfig.CustomCursor, Tooltip = "Replaces the default Roblox cursor with an animated Ashura cursor while open.", Callback = function(v) AnimConfig.CustomCursor = v; Window.SyncCursor(); AshuraSettingsStore.ScheduleSave() end })
+	MenuSec:AddToggle({ Text = "Suspend Movement", Default = AnimConfig.SuspendMovement, Tooltip = "Freezes WASD/Arrow character movement while the GUI is open.", Callback = function(v) AnimConfig.SuspendMovement = v; Window.SyncMovement(); AshuraSettingsStore.ScheduleSave() end })
+	MenuSec:AddDropdown({ Text = "UI Transition", Options = { "Itachi Crows", "Particles", "Embers", "Fade Only", "None" }, Default = AnimConfig.TransitionStyle, Callback = function(m) AnimConfig.TransitionStyle = m; AshuraSettingsStore.ScheduleSave() end })
+	MenuSec:AddToggle({ Text = "Transition Audio", Default = AnimConfig.TransitionAudio, Tooltip = "Plays Itachi crows fade-out and air woosh fade-in audio when opening or hiding the UI.", Callback = function(v) AnimConfig.TransitionAudio = v; AshuraSettingsStore.ScheduleSave() end })
+	MenuSec:AddToggle({ Text = "Menu Audio", Default = AnimConfig.MenuAudio, Tooltip = "Enables hover and click UI sound effects.", Callback = function(v) AnimConfig.MenuAudio = v; AshuraSettingsStore.ScheduleSave() end })
+	MenuSec:AddSlider({ Text = "Audio Volume", Min = 0, Max = 100, Default = math.floor(AnimConfig.AudioVolume * 100 + 0.5), Step = 1, Suffix = "%", Callback = function(v) AnimConfig.AudioVolume = v / 100; AshuraSettingsStore.ScheduleSave() end })
+	MenuSec:AddToggle({ Text = "Drag Grid", Default = AnimConfig.GridEnabled, Callback = function(v) AnimConfig.GridEnabled = v; AshuraSettingsStore.ScheduleSave() end })
+	MenuSec:AddToggle({ Text = "Drag Particles", Default = AnimConfig.ParticlesEnabled, Callback = function(v) AnimConfig.ParticlesEnabled = v; AshuraSettingsStore.ScheduleSave() end })
 
 	local SavedThemes: { [string]: any } = {
 		["Ashura Blue"] = {
@@ -4680,26 +4739,32 @@ local function populateAshuraSettings(SettingsTab: any, Window: any)
 	CursorSec:AddDropdown({ Text = "Cursor Shape", Options = { "Cross", "Default", "Dot", "Ring" }, Default = "Cross", Callback = function(v)
 		CursorConfig.Style = tostring(v)
 		if Window.SyncCursor then Window.SyncCursor() end
+		AshuraSettingsStore.ScheduleSave()
 	end })
 	CursorSec:AddDropdown({ Text = "Cursor Animation", Options = { "Static", "Wave", "Rainbow", "Pulse" }, Default = "Static", Callback = function(v)
 		CursorConfig.AnimMode = tostring(v)
+		AshuraSettingsStore.ScheduleSave()
 	end })
 	CursorSec:AddColorPicker({ Text = "Cursor Color", Default = Color3.fromRGB(246, 248, 255), Callback = function(col)
 		CursorConfig.CustomColor = col
+		AshuraSettingsStore.ScheduleSave()
 	end })
 
 	local AppSec = SettingsTab:AddSection("Menu Appearances", "Right")
 	AppSec:AddToggle({ Flag = "app_blur", Text = "Blurred Background", Default = false, Tooltip = "Blurs the full screen behind the GUI while open.", Callback = function(v)
 		AshuraAppearances.BlurEnabled = v
 		AshuraAppearances.SyncBlur(v)
+		AshuraSettingsStore.ScheduleSave()
 	end })
 	AppSec:AddToggle({ Flag = "app_snow", Text = "Snow Effects", Default = false, Tooltip = "Animated falling snow across the screen behind the GUI.", Callback = function(v)
 		AshuraAppearances.SnowEnabled = v
 		if Window._screenGui then AshuraAppearances.RebuildParticles(Window._screenGui) end
+		AshuraSettingsStore.ScheduleSave()
 	end })
 	AppSec:AddToggle({ Flag = "app_rain", Text = "Rain Effects", Default = false, Tooltip = "Animated falling rain streaks across the screen behind the GUI.", Callback = function(v)
 		AshuraAppearances.RainEnabled = v
 		if Window._screenGui then AshuraAppearances.RebuildParticles(Window._screenGui) end
+		AshuraSettingsStore.ScheduleSave()
 	end })
 
 	local UISec = SettingsTab:AddSection("UI Settings", "Right")
@@ -4938,17 +5003,157 @@ local function makeAshuraFX(particleLayer: Frame)
 
 	return function(dir: string, target: GuiObject?)
 		if not target then return end
-		local style = AnimConfig.TransitionStyle or "Crows"
+		if AnimConfig.TransitionAudio then
+			if dir == "in" then playTransitionInSound() else playTransitionOutSound() end
+		end
+		local style = AnimConfig.TransitionStyle or "Itachi Crows"
 		local pos, sz = target.AbsolutePosition, target.AbsoluteSize
-		if style == "Crows" then
+		if style == "Itachi Crows" or style == "Crows" then
 			spawnCrowParticles(pos, sz, dir, 14)
-		elseif style == "Diamonds" then
+		elseif style == "Particles" or style == "Diamonds" then
 			spawnDiamondParticles(pos, sz, dir, 18)
 		elseif style == "Embers" then
 			spawnEmberBurst(pos, sz, dir, 24)
 		end
 	end
 end
+
+
+local AshuraSettingsStore = {
+	Path = "Ashura.Lib/settings.cfg",
+	_saveQueued = false,
+}
+do
+	local function ensureDir()
+		pcall(function()
+			local env: any = (getfenv and getfenv() or _G)
+			if typeof(env.isfolder) == "function" and typeof(env.makefolder) == "function" then
+				if not env.isfolder("Ashura.Lib") then env.makefolder("Ashura.Lib") end
+			end
+		end)
+	end
+
+	local function serializeColor(c: Color3): { number }
+		return { math.floor(c.R * 255 + 0.5), math.floor(c.G * 255 + 0.5), math.floor(c.B * 255 + 0.5) }
+	end
+
+	local function deserializeColor(t: any, fallback: Color3): Color3
+		if typeof(t) == "table" and #t >= 3 then
+			return Color3.fromRGB(tonumber(t[1]) or 255, tonumber(t[2]) or 255, tonumber(t[3]) or 255)
+		end
+		return fallback
+	end
+
+	function AshuraSettingsStore.Save()
+		ensureDir()
+		local payload = {
+			AnimConfig = {
+				EasingStyle = AnimConfig.EasingStyle.Name,
+				EasingDirection = AnimConfig.EasingDirection.Name,
+				Speed = AnimConfig.Speed,
+				OutlinesEnabled = AnimConfig.OutlinesEnabled,
+				OutlineStyle = AnimConfig.OutlineStyle,
+				UseCustomOutline = AnimConfig.UseCustomOutline,
+				OutlineColor = serializeColor(AnimConfig.OutlineColor),
+				OutlineThickness = AnimConfig.OutlineThickness,
+				OutlineLength = AnimConfig.OutlineLength,
+				OutlineGlow = AnimConfig.OutlineGlow,
+				ShadowSize = AnimConfig.ShadowSize,
+				WaveSpeed = AnimConfig.WaveSpeed,
+				GridEnabled = AnimConfig.GridEnabled,
+				ParticlesEnabled = AnimConfig.ParticlesEnabled,
+				CustomCursor = AnimConfig.CustomCursor,
+				SuspendMovement = AnimConfig.SuspendMovement,
+				MenuAudio = AnimConfig.MenuAudio,
+				AudioVolume = AnimConfig.AudioVolume,
+				TransitionStyle = AnimConfig.TransitionStyle,
+				TransitionAudio = AnimConfig.TransitionAudio,
+				DockSide = AnimConfig.DockSide,
+			},
+			CursorConfig = {
+				Style = CursorConfig.Style,
+				AnimMode = CursorConfig.AnimMode,
+				CustomColor = serializeColor(CursorConfig.CustomColor),
+			},
+			Appearances = {
+				BlurEnabled = AshuraAppearances.BlurEnabled,
+				SnowEnabled = AshuraAppearances.SnowEnabled,
+				RainEnabled = AshuraAppearances.RainEnabled,
+			},
+		}
+		pcall(function()
+			local env: any = (getfenv and getfenv() or _G)
+			if typeof(env.writefile) == "function" then
+				env.writefile(AshuraSettingsStore.Path, HttpService:JSONEncode(payload))
+			end
+		end)
+	end
+
+	function AshuraSettingsStore.ScheduleSave()
+		if AshuraSettingsStore._saveQueued then return end
+		AshuraSettingsStore._saveQueued = true
+		task.delay(0.35, function()
+			AshuraSettingsStore._saveQueued = false
+			AshuraSettingsStore.Save()
+		end)
+	end
+
+	function AshuraSettingsStore.Load()
+		local raw: string? = nil
+		pcall(function()
+			local env: any = (getfenv and getfenv() or _G)
+			if typeof(env.isfile) == "function" and typeof(env.readfile) == "function" and env.isfile(AshuraSettingsStore.Path) then
+				raw = env.readfile(AshuraSettingsStore.Path)
+			end
+		end)
+		if not raw or raw == "" then return end
+		local ok, data = pcall(function() return HttpService:JSONDecode(raw :: string) end)
+		if not ok or typeof(data) ~= "table" then return end
+		if typeof(data.AnimConfig) == "table" then
+			local a = data.AnimConfig
+			if typeof(a.EasingStyle) == "string" and (Enum.EasingStyle :: any)[a.EasingStyle] then
+				AnimConfig.EasingStyle = (Enum.EasingStyle :: any)[a.EasingStyle]
+			end
+			if typeof(a.EasingDirection) == "string" and (Enum.EasingDirection :: any)[a.EasingDirection] then
+				AnimConfig.EasingDirection = (Enum.EasingDirection :: any)[a.EasingDirection]
+			end
+			if typeof(a.Speed) == "number" then AnimConfig.Speed = a.Speed end
+			if typeof(a.OutlinesEnabled) == "boolean" then AnimConfig.OutlinesEnabled = a.OutlinesEnabled end
+			if typeof(a.OutlineStyle) == "string" then AnimConfig.OutlineStyle = a.OutlineStyle end
+			if typeof(a.UseCustomOutline) == "boolean" then AnimConfig.UseCustomOutline = a.UseCustomOutline end
+			if a.OutlineColor then AnimConfig.OutlineColor = deserializeColor(a.OutlineColor, AnimConfig.OutlineColor) end
+			if typeof(a.OutlineThickness) == "number" then AnimConfig.OutlineThickness = a.OutlineThickness end
+			if typeof(a.OutlineLength) == "number" then AnimConfig.OutlineLength = a.OutlineLength end
+			if typeof(a.OutlineGlow) == "number" then AnimConfig.OutlineGlow = a.OutlineGlow end
+			if typeof(a.ShadowSize) == "number" then AnimConfig.ShadowSize = a.ShadowSize end
+			if typeof(a.WaveSpeed) == "number" then AnimConfig.WaveSpeed = a.WaveSpeed end
+			if typeof(a.GridEnabled) == "boolean" then AnimConfig.GridEnabled = a.GridEnabled end
+			if typeof(a.ParticlesEnabled) == "boolean" then AnimConfig.ParticlesEnabled = a.ParticlesEnabled end
+			if typeof(a.CustomCursor) == "boolean" then AnimConfig.CustomCursor = a.CustomCursor end
+			if typeof(a.SuspendMovement) == "boolean" then AnimConfig.SuspendMovement = a.SuspendMovement end
+			if typeof(a.MenuAudio) == "boolean" then AnimConfig.MenuAudio = a.MenuAudio end
+			if typeof(a.AudioVolume) == "number" then AnimConfig.AudioVolume = a.AudioVolume end
+			if typeof(a.TransitionStyle) == "string" then AnimConfig.TransitionStyle = a.TransitionStyle end
+			if typeof(a.TransitionAudio) == "boolean" then AnimConfig.TransitionAudio = a.TransitionAudio end
+			if typeof(a.DockSide) == "string" and (a.DockSide == "Left" or a.DockSide == "Right" or a.DockSide == "Top" or a.DockSide == "Bottom") then
+				AnimConfig.DockSide = a.DockSide
+			end
+		end
+		if typeof(data.CursorConfig) == "table" then
+			local c = data.CursorConfig
+			if typeof(c.Style) == "string" then CursorConfig.Style = c.Style end
+			if typeof(c.AnimMode) == "string" then CursorConfig.AnimMode = c.AnimMode end
+			if c.CustomColor then CursorConfig.CustomColor = deserializeColor(c.CustomColor, CursorConfig.CustomColor) end
+		end
+		if typeof(data.Appearances) == "table" then
+			local ap = data.Appearances
+			if typeof(ap.BlurEnabled) == "boolean" then AshuraAppearances.BlurEnabled = ap.BlurEnabled end
+			if typeof(ap.SnowEnabled) == "boolean" then AshuraAppearances.SnowEnabled = ap.SnowEnabled end
+			if typeof(ap.RainEnabled) == "boolean" then AshuraAppearances.RainEnabled = ap.RainEnabled end
+		end
+	end
+end
+task.defer(AshuraSettingsStore.Load)
 
 local Library = {}
 
@@ -4958,7 +5163,7 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 	end
 	local opts = options or {}
 	local titleText = opts.Title or "Ashura.Lib"
-	local buildText = opts.Build or "v8.1"
+	local buildText = opts.Build or "v8.2"
 	local curSize = opts.Size or Vector2.new(604, 448)
 	local DOCK_W, DOCK_GAP, FOOTER_H, PAD = 84, 5, 26, 8
 	local MIN_SIZE, MAX_SIZE = Vector2.new(500, 360), Vector2.new(980, 720)
@@ -4997,16 +5202,40 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 	local FlagGetters: { [string]: () -> any } = {}
 	local FlagSetters: { [string]: (any) -> () } = {}
 
-	local hoverSound = Instance.new("Sound")
-	hoverSound.SoundId = "rbxassetid://80686155065976"
-	hoverSound.Volume = 0.25
-	hoverSound.Parent = SoundService
-	local clickSound = Instance.new("Sound")
-	clickSound.SoundId = "rbxassetid://111098549103984"
-	clickSound.Volume = 0.35
-	clickSound.Parent = SoundService
-	playHoverSound = function() pcall(function() hoverSound:Play() end) end
-	playClickSound = function() pcall(function() clickSound:Play() end) end
+	do
+		local hoverSound = Instance.new("Sound")
+		hoverSound.SoundId = "rbxassetid://80686155065976"
+		hoverSound.Volume = 0.25
+		hoverSound.Parent = SoundService
+		local clickSound = Instance.new("Sound")
+		clickSound.SoundId = "rbxassetid://111098549103984"
+		clickSound.Volume = 0.35
+		clickSound.Parent = SoundService
+		local transInSound = Instance.new("Sound")
+		transInSound.SoundId = WHOOSH_SOUND_ID
+		transInSound.Volume = AnimConfig.AudioVolume
+		transInSound.Parent = SoundService
+		local transOutSound = Instance.new("Sound")
+		transOutSound.SoundId = CROWS_SOUND_ID
+		transOutSound.Volume = AnimConfig.AudioVolume
+		transOutSound.Parent = SoundService
+		playHoverSound = function()
+			if not AnimConfig.MenuAudio then return end
+			pcall(function() hoverSound.Volume = AnimConfig.AudioVolume * 0.72; hoverSound:Play() end)
+		end
+		playClickSound = function()
+			if not AnimConfig.MenuAudio then return end
+			pcall(function() clickSound.Volume = AnimConfig.AudioVolume; clickSound:Play() end)
+		end
+		playTransitionInSound = function()
+			if not AnimConfig.TransitionAudio then return end
+			pcall(function() transInSound.Volume = AnimConfig.AudioVolume; transInSound:Play() end)
+		end
+		playTransitionOutSound = function()
+			if not AnimConfig.TransitionAudio then return end
+			pcall(function() transOutSound.Volume = AnimConfig.AudioVolume; transOutSound:Play() end)
+		end
+	end
 
 	local playTransitionFX = makeAshuraFX(particleLayer)
 	local dragFX = createDragEffects(screenGui, particleLayer)
@@ -5667,11 +5896,11 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 	end
 	local bgElapsed = 0
 
-	local tabDock = create("Frame", { Name = "DetachedTabDock", Size = UDim2.fromOffset(DOCK_W, curSize.Y), Position = UDim2.fromOffset(curSize.X + DOCK_GAP, 0), BackgroundColor3 = Theme.OuterBg, BorderSizePixel = 0 }, rootGroup)
+	local tabDock = create("Frame", { Name = "DetachedTabDock", Size = UDim2.fromOffset(DOCK_W, curSize.Y), Position = UDim2.fromOffset(curSize.X + DOCK_GAP, 0), BackgroundColor3 = Theme.OuterBg, BorderSizePixel = 0, Active = true }, rootGroup)
 	attachWaveBorder(tabDock, waveList, "ShellBorder", 0.9, 1)
 	addDropShadow(tabDock, 12, 0.74)
 	local tabRail = create("Frame", { Size = UDim2.new(1, -2, 1, -2), Position = UDim2.fromOffset(1, 1), BackgroundTransparency = 1 }, tabDock)
-	create("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder }, tabRail)
+	local tabRailLayout = create("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder }, tabRail)
 
 	local footer = create("Frame", { Name = "Footer", Size = UDim2.new(1, -(PAD * 2 + 20), 0, FOOTER_H), Position = UDim2.new(0, PAD, 1, -FOOTER_H), BackgroundTransparency = 1 }, mainShell)
 	create("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, VerticalAlignment = Enum.VerticalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 7) }, footer)
@@ -5697,12 +5926,99 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 	end
 	create("Frame", { Size = UDim2.fromOffset(2, 2), AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, 0, 1, -6), BackgroundColor3 = Theme.TextDim, BorderSizePixel = 0 }, resizeGrip)
 
+	local function applyDockSide(side: string, saveCfg: boolean?)
+		if side ~= "Left" and side ~= "Right" and side ~= "Top" and side ~= "Bottom" then side = "Right" end
+		AnimConfig.DockSide = side
+		local isVert = (side == "Left" or side == "Right")
+		tabRailLayout.FillDirection = isVert and Enum.FillDirection.Vertical or Enum.FillDirection.Horizontal
+		if isVert then
+			rootGroup.Size = UDim2.fromOffset(curSize.X + DOCK_GAP + DOCK_W, curSize.Y)
+			mainShell.Size = UDim2.fromOffset(curSize.X, curSize.Y)
+			tabDock.Size = UDim2.fromOffset(DOCK_W, curSize.Y)
+			if side == "Left" then
+				tabDock.Position = UDim2.fromOffset(0, 0)
+				mainShell.Position = UDim2.fromOffset(DOCK_W + DOCK_GAP, 0)
+				charPreview.SetSide("Right", DOCK_W + DOCK_GAP + curSize.X)
+			else
+				mainShell.Position = UDim2.fromOffset(0, 0)
+				tabDock.Position = UDim2.fromOffset(curSize.X + DOCK_GAP, 0)
+				charPreview.SetSide("Left", curSize.X)
+			end
+			topInfoBar.Position = UDim2.fromOffset((side == "Left") and (DOCK_W + DOCK_GAP) or 0, -31)
+			tiShadowHost.Position = topInfoBar.Position
+		else
+			rootGroup.Size = UDim2.fromOffset(curSize.X, curSize.Y + DOCK_GAP + 54)
+			mainShell.Size = UDim2.fromOffset(curSize.X, curSize.Y)
+			tabDock.Size = UDim2.fromOffset(curSize.X, 54)
+			if side == "Top" then
+				tabDock.Position = UDim2.fromOffset(0, 0)
+				mainShell.Position = UDim2.fromOffset(0, 54 + DOCK_GAP)
+				topInfoBar.Position = UDim2.fromOffset(0, 54 + DOCK_GAP + curSize.Y + 6)
+				tiShadowHost.Position = topInfoBar.Position
+			else
+				mainShell.Position = UDim2.fromOffset(0, 0)
+				tabDock.Position = UDim2.fromOffset(0, curSize.Y + DOCK_GAP)
+				topInfoBar.Position = UDim2.fromOffset(0, -31)
+				tiShadowHost.Position = topInfoBar.Position
+			end
+			charPreview.SetSide("Left", curSize.X)
+		end
+		for _, td in pairs(tabData) do
+			if td.btn then
+				local cnt = math.max(#tabOrder, 1)
+				td.btn.Size = isVert and UDim2.new(1, 0, 0, 62) or UDim2.new(1 / cnt, 0, 1, 0)
+			end
+			if td.bar then
+				if isVert then
+					td.bar.Size = UDim2.new(0, 2, 1, 0)
+					td.bar.AnchorPoint = Vector2.new(side == "Left" and 0 or 1, 0)
+					td.bar.Position = UDim2.fromScale(side == "Left" and 0 or 1, 0)
+				else
+					td.bar.Size = UDim2.new(1, 0, 0, 2)
+					td.bar.AnchorPoint = Vector2.new(0, side == "Top" and 0 or 1)
+					td.bar.Position = UDim2.fromScale(0, side == "Top" and 0 or 1)
+				end
+			end
+		end
+		if saveCfg then AshuraSettingsStore.ScheduleSave() end
+	end
+
+	do
+		local draggingDock, dockMoved = false, false
+		local dStart = Vector2.zero
+		table.insert(connections, tabDock.InputBegan:Connect(function(i)
+			if i.UserInputType == Enum.UserInputType.MouseButton1 then
+				draggingDock = true; dockMoved = false; dStart = Vector2.new(i.Position.X, i.Position.Y)
+			end
+		end))
+		table.insert(connections, UserInputService.InputChanged:Connect(function(i)
+			if draggingDock and i.UserInputType == Enum.UserInputType.MouseMovement then
+				local cur = Vector2.new(i.Position.X, i.Position.Y)
+				if (cur - dStart).Magnitude > 14 then dockMoved = true end
+			end
+		end))
+		table.insert(connections, UserInputService.InputEnded:Connect(function(i)
+			if draggingDock and i.UserInputType == Enum.UserInputType.MouseButton1 then
+				draggingDock = false
+				if dockMoved then
+					local mp = Vector2.new(i.Position.X, i.Position.Y)
+					local c = mainShell.AbsolutePosition + mainShell.AbsoluteSize * 0.5
+					local rel = mp - c
+					local nx = rel.X / math.max(mainShell.AbsoluteSize.X * 0.5, 1)
+					local ny = rel.Y / math.max(mainShell.AbsoluteSize.Y * 0.5, 1)
+					if math.abs(nx) >= math.abs(ny) then
+						applyDockSide((nx < 0) and "Left" or "Right", true)
+					else
+						applyDockSide((ny < 0) and "Top" or "Bottom", true)
+					end
+				end
+			end
+		end))
+	end
+
 	local function applyWindowSize(sz: Vector2)
 		curSize = Vector2.new(clamp(sz.X, MIN_SIZE.X, MAX_SIZE.X), clamp(sz.Y, MIN_SIZE.Y, MAX_SIZE.Y))
-		rootGroup.Size = UDim2.fromOffset(curSize.X + DOCK_GAP + DOCK_W, curSize.Y)
-		mainShell.Size = UDim2.fromOffset(curSize.X, curSize.Y)
-		tabDock.Size = UDim2.fromOffset(DOCK_W, curSize.Y)
-		tabDock.Position = UDim2.fromOffset(curSize.X + DOCK_GAP, 0)
+		applyDockSide(AnimConfig.DockSide or "Right", false)
 		graphPreview.SyncBottom(curSize.Y); layoutTopInfo()
 	end
 
@@ -5950,7 +6266,7 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 		table.insert(connections, rLay:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(syncCanvas))
 		task.defer(syncCanvas)
 
-		tabData[tabId] = { btn = btn, wrap = pageWrap, page = page, bar = bar, wash = wash, lbl = lbl, name = name }
+		tabData[tabId] = { btn = btn, wrap = pageWrap, page = page, bar = bar, wash = wash, lbl = lbl, name = name }; applyDockSide(AnimConfig.DockSide or "Right", false)
 		btn.MouseButton1Click:Connect(function() playClickSound(); selectTab(tabId) end)
 		btn.MouseEnter:Connect(function() playHoverSound(); if activeTab ~= tabId then animTween(lbl, { TextColor3 = Theme.TextMuted }, 0.1) end end)
 		btn.MouseLeave:Connect(function() if activeTab ~= tabId then animTween(lbl, { TextColor3 = Theme.TextDim }, 0.1) end end)
@@ -7041,10 +7357,10 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 		end
 	end))
 
-	-- 3 Toggle Checkboxes: Priority, Whitelist, Friendly
+	-- 3 Mutually Exclusive Tag Toggles (placed under action buttons)
 	local tagRow = create("Frame", {
 		Size = UDim2.new(1, 0, 0, 22),
-		Position = UDim2.fromOffset(0, 173),
+		Position = UDim2.fromOffset(0, 229),
 		BackgroundTransparency = 1,
 		ZIndex = 16,
 	}, plRight)
@@ -7081,29 +7397,35 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 	local tgPriority = makeTagToggle("Priority", Color3.fromRGB(226, 108, 108), 1, function()
 		if not selectedPlayer then return end
 		local fl = getFlags(selectedPlayer.UserId)
-		fl.Priority = not fl.Priority
+		local nextVal = not fl.Priority
+		fl.Priority = nextVal
+		if nextVal then fl.Whitelist = false; fl.Friendly = false end
 		AshuraPlayerStore.Set(selectedPlayer.UserId, fl)
 		refreshListVisuals()
 	end)
 	local tgWhitelist = makeTagToggle("Whitelist", Color3.fromRGB(82, 224, 138), 2, function()
 		if not selectedPlayer then return end
 		local fl = getFlags(selectedPlayer.UserId)
-		fl.Whitelist = not fl.Whitelist
+		local nextVal = not fl.Whitelist
+		fl.Whitelist = nextVal
+		if nextVal then fl.Priority = false; fl.Friendly = false end
 		AshuraPlayerStore.Set(selectedPlayer.UserId, fl)
 		refreshListVisuals()
 	end)
 	local tgFriendly = makeTagToggle("Friendly", Color3.fromRGB(88, 198, 255), 3, function()
 		if not selectedPlayer then return end
 		local fl = getFlags(selectedPlayer.UserId)
-		fl.Friendly = not fl.Friendly
+		local nextVal = not fl.Friendly
+		fl.Friendly = nextVal
+		if nextVal then fl.Priority = false; fl.Whitelist = false end
 		AshuraPlayerStore.Set(selectedPlayer.UserId, fl)
 		refreshListVisuals()
 	end)
 
-	-- Action Buttons: Spectate, Copy Username & Display, Fling
+	-- Action Buttons placed above tag toggles
 	local plActionRow = create("Frame", {
 		Size = UDim2.new(1, 0, 0, 22),
-		Position = UDim2.fromOffset(0, 202),
+		Position = UDim2.fromOffset(0, 173),
 		BackgroundTransparency = 1,
 		ZIndex = 16,
 	}, plRight)
@@ -7127,8 +7449,8 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 
 	local btnSpectate = makePLBtn("Spectate", UDim2.new(0.49, 0, 1, 0), UDim2.fromOffset(0, 0), plActionRow)
 	local btnTeleport = makePLBtn("Teleport To", UDim2.new(0.49, 0, 1, 0), UDim2.new(0.51, 0, 0, 0), plActionRow)
-	local btnCopy = makePLBtn("Copy Username & Display", UDim2.new(0.59, 0, 0, 22), UDim2.fromOffset(0, 230), plRight)
-	local btnPrioritizeFriends = makePLBtn("Prioritize Friends", UDim2.new(0.39, 0, 0, 22), UDim2.new(0.61, 0, 0, 230), plRight)
+	local btnCopy = makePLBtn("Copy Username & Display", UDim2.new(0.59, 0, 0, 22), UDim2.fromOffset(0, 201), plRight)
+	local btnPrioritizeFriends = makePLBtn("Prioritize Friends", UDim2.new(0.39, 0, 0, 22), UDim2.new(0.61, 0, 0, 201), plRight)
 
 	local friendsCache: { [number]: { count: number, list: { { plr: Player, label: string } }, busy: boolean } } = {}
 	local plInfoBox = create("Frame", {
@@ -7393,7 +7715,7 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 	btnCopy.MouseButton1Click:Connect(function()
 		local p = selectedPlayer
 		if not p then return end
-		local text = p.Name .. " (" .. p.DisplayName .. ")"
+		local text = p.DisplayName .. "(@" .. p.Name .. ")"
 		local copied = false
 		if typeof((getfenv and getfenv() or _G).setclipboard) == "function" then
 			local ok = pcall(function() (getfenv().setclipboard)(text) end)
@@ -7580,7 +7902,7 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 			fadeShadowHost(plShadowHost, 0, dur)
 			if not skipFX then playTransitionFX("in", plWindow) end
 		else
-			local dur = (AnimConfig.TransitionStyle == "None") and 0.01 or 0.2
+			local dur = (AnimConfig.TransitionStyle == "None") and 0.01 or 0.24
 			if not skipFX then playTransitionFX("out", plWindow) end
 			animTween(plStroke, { Transparency = 1 }, dur)
 			fadeShadowHost(plShadowHost, 1, dur)
@@ -7651,7 +7973,7 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 		ZIndex = 20,
 	}, screenGui)
 	attachWaveBorder(bottomDock, waveList, "ShellBorder", 1.0, 1)
-	create("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center, VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, 6) }, bottomDock)
+	create("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center, VerticalAlignment = Enum.VerticalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 6) }, bottomDock)
 
 	local dockButtons = {}
 	local function makeDockBtn(name: string, order: number, buildGlyph: (Frame) -> { Frame }, onClick: () -> ())
@@ -7964,13 +8286,13 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 			wmWindowRef.GroupTransparency = 1
 			wmStrokeRef.Transparency = 1
 			wmWindowRef.Visible = true; wmShadowRef.Visible = true
-			local dur = (AnimConfig.TransitionStyle == "None") and 0.01 or 0.22
+			local dur = (AnimConfig.TransitionStyle == "None") and 0.01 or 0.24
 			animTween(wmWindowRef, { GroupTransparency = 0 }, dur)
 			animTween(wmStrokeRef, { Transparency = 0 }, dur)
 			fadeShadowHost(wmShadowRef, 0, dur)
 			if not skipFX then playTransitionFX("in", wmWindowRef) end
 		else
-			local dur = (AnimConfig.TransitionStyle == "None") and 0.01 or 0.18
+			local dur = (AnimConfig.TransitionStyle == "None") and 0.01 or 0.24
 			if not skipFX then playTransitionFX("out", wmWindowRef) end
 			animTween(wmStrokeRef, { Transparency = 1 }, dur)
 			fadeShadowHost(wmShadowRef, 1, dur)
@@ -7991,13 +8313,13 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 			kbWindow.GroupTransparency = 1
 			kbStroke.Transparency = 1
 			kbWindow.Visible = true; kbShadowHost.Visible = true
-			local dur = (AnimConfig.TransitionStyle == "None") and 0.01 or 0.22
+			local dur = (AnimConfig.TransitionStyle == "None") and 0.01 or 0.24
 			animTween(kbWindow, { GroupTransparency = 0 }, dur)
 			animTween(kbStroke, { Transparency = 0 }, dur)
 			fadeShadowHost(kbShadowHost, 0, dur)
 			if not skipFX then playTransitionFX("in", kbWindow) end
 		else
-			local dur = (AnimConfig.TransitionStyle == "None") and 0.01 or 0.18
+			local dur = (AnimConfig.TransitionStyle == "None") and 0.01 or 0.24
 			if not skipFX then playTransitionFX("out", kbWindow) end
 			animTween(kbStroke, { Transparency = 1 }, dur)
 			fadeShadowHost(kbShadowHost, 1, dur)
