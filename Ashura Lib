@@ -75,6 +75,14 @@ local playHoverSound: () -> () = function() end
 local playClickSound: () -> () = function() end
 local playTransitionOutSound: () -> () = function() end
 local playTransitionInSound: () -> () = function() end
+local AshuraEnv: any = (function()
+	local ok, g = pcall(function() return (getgenv and getgenv()) or nil end)
+	if ok and typeof(g) == "table" then return g end
+	local ok2, f = pcall(function() return getfenv and getfenv() or nil end)
+	if ok2 and typeof(f) == "table" then return f end
+	return _G
+end)()
+local destroyAshuraAudio: () -> () = function() end
 
 local ThemeListeners: { () -> () } = {}
 local function onThemeChange(fn: () -> ())
@@ -4447,7 +4455,7 @@ function AshuraAppearances.RebuildParticles(sg: ScreenGui)
 	end
 	if #AshuraAppearances.Drops > 0 then
 		AshuraAppearances.Conn = RunService.RenderStepped:Connect(function(dt)
-			if not l.Parent then return end
+			if not l.Parent then if AshuraAppearances.Conn then AshuraAppearances.Conn:Disconnect(); AshuraAppearances.Conn = nil end; return end
 			dt = math.min(dt, 0.05)
 			for _, d in ipairs(AshuraAppearances.Drops) do
 				local nx = d.f.Position.X.Scale + d.vx * dt
@@ -4461,7 +4469,7 @@ function AshuraAppearances.RebuildParticles(sg: ScreenGui)
 end
 
 local function checkAshuraDuplicateSession(): boolean
-	local env: any = (getgenv and getgenv()) or _G
+	local env: any = AshuraEnv
 	local prev = env._AshuraActiveSession
 	if not prev or prev.Destroyed then return true end
 
@@ -4582,7 +4590,7 @@ local AshuraSettingsStore = {
 do
 	local function ensureDir()
 		pcall(function()
-			local env: any = (getfenv and getfenv() or _G)
+			local env: any = AshuraEnv
 			if typeof(env.isfolder) == "function" and typeof(env.makefolder) == "function" then
 				if not env.isfolder("Ashura.Lib") then env.makefolder("Ashura.Lib") end
 			end
@@ -4644,7 +4652,7 @@ do
 			},
 		}
 		pcall(function()
-			local env: any = (getfenv and getfenv() or _G)
+			local env: any = AshuraEnv
 			if typeof(env.writefile) == "function" then
 				env.writefile(AshuraSettingsStore.Path, HttpService:JSONEncode(payload))
 			end
@@ -4663,7 +4671,7 @@ do
 	function AshuraSettingsStore.Load()
 		local raw: string? = nil
 		pcall(function()
-			local env: any = (getfenv and getfenv() or _G)
+			local env: any = AshuraEnv
 			if typeof(env.isfile) == "function" and typeof(env.readfile) == "function" and env.isfile(AshuraSettingsStore.Path) then
 				raw = env.readfile(AshuraSettingsStore.Path)
 			end
@@ -5101,7 +5109,7 @@ local function populateAshuraSettings(SettingsTab: any, Window: any)
 		local joinCode = string.format('game:GetService("TeleportService"):TeleportToPlaceInstance(%d, "%s", game:GetService("Players").LocalPlayer)', game.PlaceId, game.JobId)
 		local copied = false
 		pcall(function()
-			local env: any = (getfenv and getfenv() or _G)
+			local env: any = AshuraEnv
 			if typeof(env.setclipboard) == "function" then
 				env.setclipboard(joinCode)
 				copied = true
@@ -5229,6 +5237,36 @@ local function createAshuraCursor(PlayerGui: Instance)
 end
 
 local function makeAshuraFX(particleLayer: Frame)
+	local activeCrows: { { crow: Frame, body: Frame, wL: Frame, wR: Frame, eye: Frame?, dur: number, phase: number, startT: number } } = {}
+	local crowConn: RBXScriptConnection? = nil
+	local function ensureCrowLoop()
+		if crowConn then return end
+		crowConn = RunService.RenderStepped:Connect(function()
+			local now = os.clock()
+			for i = #activeCrows, 1, -1 do
+				local c = activeCrows[i]
+				if not c.crow.Parent then
+					table.remove(activeCrows, i)
+				else
+					local el = now - c.startT
+					local a = clamp(el / c.dur, 0, 1)
+					local flap = math.sin(el * 26 + c.phase) * 38
+					c.wL.Rotation = -12 + flap; c.wR.Rotation = 12 - flap
+					local tr = (a > 0.62) and ((a - 0.62) / 0.38) or 0
+					c.body.BackgroundTransparency = tr; c.wL.BackgroundTransparency = tr; c.wR.BackgroundTransparency = tr
+					if c.eye then c.eye.BackgroundTransparency = tr end
+					if a >= 1 then
+						if c.crow.Parent then c.crow:Destroy() end
+						table.remove(activeCrows, i)
+					end
+				end
+			end
+			if #activeCrows == 0 and crowConn then
+				crowConn:Disconnect()
+				crowConn = nil
+			end
+		end)
+	end
 	local function spawnCrowParticles(absPos: Vector2, absSize: Vector2, dir: string, count: number)
 		local cx = absPos.X + absSize.X * 0.5
 		local cy = absPos.Y + absSize.Y * 0.5
@@ -5254,20 +5292,8 @@ local function makeAshuraFX(particleLayer: Frame)
 			local fDur = dur + 0.14
 			TweenService:Create(crow, TweenInfo.new(dur, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = UDim2.fromOffset(tx, ty) }):Play()
 			TweenService:Create(feather, TweenInfo.new(fDur, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = UDim2.fromOffset(tx - math.cos(angle) * 28, ty + 28), Rotation = math.random(180, 540), BackgroundTransparency = 1 }):Play()
-			local phase = math.random() * math.pi * 2
-			local startT = os.clock()
-			local fConn: RBXScriptConnection? = nil
-			fConn = RunService.RenderStepped:Connect(function()
-				if not crow.Parent then if fConn then fConn:Disconnect() end; return end
-				local el = os.clock() - startT
-				local a = clamp(el / dur, 0, 1)
-				local flap = math.sin(el * 26 + phase) * 38
-				wL.Rotation = -12 + flap; wR.Rotation = 12 - flap
-				local tr = (a > 0.62) and ((a - 0.62) / 0.38) or 0
-				body.BackgroundTransparency = tr; wL.BackgroundTransparency = tr; wR.BackgroundTransparency = tr
-				if eye then eye.BackgroundTransparency = tr end
-				if a >= 1 then if fConn then fConn:Disconnect() end; if crow.Parent then crow:Destroy() end end
-			end)
+			table.insert(activeCrows, { crow = crow, body = body, wL = wL, wR = wR, eye = eye, dur = dur, phase = math.random() * math.pi * 2, startT = os.clock() })
+			ensureCrowLoop()
 			task.delay(fDur + 0.05, function() if feather.Parent then feather:Destroy() end end)
 		end
 	end
@@ -5330,7 +5356,7 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 	end
 	local opts = options or {}
 	local titleText = opts.Title or "Ashura.Lib"
-	local buildText = opts.Build or "v8.6"
+	local buildText = opts.Build or "v9.0"
 	local curSize = opts.Size or Vector2.new(604, 448)
 	local DOCK_W, DOCK_GAP, FOOTER_H, PAD = 84, 5, 26, 8
 	local MIN_SIZE, MAX_SIZE = Vector2.new(500, 360), Vector2.new(980, 720)
@@ -5401,6 +5427,14 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 		playTransitionOutSound = function()
 			if not AnimConfig.TransitionAudio then return end
 			pcall(function() transOutSound.Volume = AnimConfig.AudioVolume; transOutSound:Play() end)
+		end
+		destroyAshuraAudio = function()
+			pcall(function()
+				hoverSound:Destroy()
+				clickSound:Destroy()
+				transInSound:Destroy()
+				transOutSound:Destroy()
+			end)
 		end
 	end
 
@@ -6517,7 +6551,7 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 	Window.Flags = { Get = FlagGetters, Set = FlagSetters }
 	Window._screenGui = screenGui
 	do
-		local env: any = (getgenv and getgenv()) or _G
+		local env: any = AshuraEnv
 		env._AshuraActiveSession = Window
 	end
 	Window.SyncCursor = function() syncCursor(rootGroup.Visible) end
@@ -8010,9 +8044,20 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 		task.spawn(function()
 			local cnt = 0
 			local fList: { { plr: Player, label: string } } = {}
+			local pairCache = AshuraEnv._AshuraFriendPairs
+			if typeof(pairCache) ~= "table" then pairCache = {}; AshuraEnv._AshuraFriendPairs = pairCache end
 			for _, other in ipairs(Players:GetPlayers()) do
 				if other ~= plr and other.Parent then
-					local ok, isF = pcall(function() return plr:IsFriendsWith(other.UserId) end)
+					local aId, bId = plr.UserId, other.UserId
+					local key = (aId < bId) and (tostring(aId) .. ":" .. tostring(bId)) or (tostring(bId) .. ":" .. tostring(aId))
+					local cached = pairCache[key]
+					local ok, isF = true, false
+					if typeof(cached) == "boolean" then
+						isF = cached
+					else
+						ok, isF = pcall(function() return plr:IsFriendsWith(other.UserId) end)
+						if ok then pairCache[key] = (isF == true) end
+					end
 					if ok and isF then
 						cnt += 1
 						local lbl = (other.DisplayName ~= other.Name) and (other.Name .. " (" .. other.DisplayName .. ")") or other.Name
@@ -8130,8 +8175,8 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 		if not p then return end
 		local text = p.DisplayName .. "(@" .. p.Name .. ")"
 		local copied = false
-		if typeof((getfenv and getfenv() or _G).setclipboard) == "function" then
-			local ok = pcall(function() (getfenv().setclipboard)(text) end)
+		if typeof(AshuraEnv.setclipboard) == "function" then
+			local ok = pcall(function() AshuraEnv.setclipboard(text) end)
 			copied = ok
 		end
 		btnCopy.Text = copied and "Copied!" or "Copy Unavailable"
@@ -8994,12 +9039,20 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 	Window.GetToggleKey = function() return toggleKey end
 
 	function Window:Destroy()
+		if Window.Destroyed then return end
+		Window.Destroyed = true
+		if AshuraEnv._AshuraActiveSession == Window then
+			AshuraEnv._AshuraActiveSession = nil
+		end
 		syncCursor(false); syncMovementBind(false)
 		AshuraAppearances.SyncBlur(false)
 		if AshuraAppearances.Conn then AshuraAppearances.Conn:Disconnect(); AshuraAppearances.Conn = nil end
-		pcall(function() hoverSound:Destroy(); clickSound:Destroy() end)
+		destroyAshuraAudio()
 		for _, c in ipairs(connections) do c:Disconnect() end
-		table.clear(connections); table.clear(waveList); table.clear(glowLines); table.clear(iconAnims); table.clear(ThemeListeners)
+		table.clear(connections); table.clear(waveList); table.clear(glowLines); table.clear(iconAnims)
+		if AshuraEnv._AshuraActiveSession == nil then
+			table.clear(ThemeListeners)
+		end
 		cursorSys.Destroy()
 		screenGui:Destroy()
 	end
