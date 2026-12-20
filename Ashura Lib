@@ -5502,7 +5502,7 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 	end
 	local opts = options or {}
 	local titleText = opts.Title or "Ashura"
-	local buildText = opts.Build or "v9.2"
+	local buildText = opts.Build or "v9.3"
 	local curSize = opts.Size or Vector2.new(604, 448)
 	local DOCK_W, DOCK_GAP, FOOTER_H, PAD = 84, 5, 26, 8
 	local MIN_SIZE, MAX_SIZE = Vector2.new(500, 360), Vector2.new(980, 720)
@@ -7785,10 +7785,9 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 		ScrollBarThickness = 2,
 		ScrollBarImageColor3 = Theme.Accent,
 		CanvasSize = UDim2.fromOffset(0, 0),
-		AutomaticCanvasSize = Enum.AutomaticSize.Y,
+		AutomaticCanvasSize = Enum.AutomaticSize.None,
 		ZIndex = 17,
 	}, plLeft)
-	create("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 4) }, plScroll)
 
 	-- Right Column: Selected Player Preview, Tags, Actions, VS Target & Info Box
 	local plRight = create("Frame", {
@@ -7971,6 +7970,137 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 	local btnCopy = makePLBtn("Copy Username & Display", UDim2.new(0.59, 0, 0, 22), UDim2.fromOffset(0, 201), plRight)
 	local btnPrioritizeFriends = makePLBtn("Prioritize Friends", UDim2.new(0.39, 0, 0, 22), UDim2.new(0.61, 0, 0, 201), plRight)
 
+	local plLocalPanel = create("Frame", {
+		Name = "LocalPlayerControls",
+		Size = UDim2.new(1, 0, 0, 78),
+		Position = UDim2.fromOffset(0, 173),
+		BackgroundTransparency = 1,
+		Visible = false,
+		ZIndex = 16,
+	}, plRight)
+	local btnTpAway = makePLBtn("Teleport Away From Everyone", UDim2.new(1, 0, 0, 22), UDim2.fromOffset(0, 0), plLocalPanel)
+	local btnFreeCam = makePLBtn("Free Cam: OFF", UDim2.new(0.49, 0, 0, 22), UDim2.fromOffset(0, 28), plLocalPanel)
+	local btnFreezeLocal = makePLBtn("Freeze Player: OFF", UDim2.new(0.49, 0, 0, 22), UDim2.new(0.51, 0, 0, 28), plLocalPanel)
+	local btnLocalCopy = makePLBtn("Copy Username & Display", UDim2.new(1, 0, 0, 22), UDim2.fromOffset(0, 56), plLocalPanel)
+
+	local freeCamOn = false
+	local freeCamConn: RBXScriptConnection? = nil
+	local freeCamYaw, freeCamPitch = 0, 0
+	local freeCamLooking = false
+	local freezeOn = false
+
+	local function setFreeCam(on: boolean)
+		freeCamOn = on
+		btnFreeCam.Text = on and "Free Cam: ON" or "Free Cam: OFF"
+		local cam = workspace.CurrentCamera
+		if on and cam then
+			cam.CameraType = Enum.CameraType.Scriptable
+			local rx, ry, _ = cam.CFrame:ToEulerAnglesYXZ()
+			freeCamPitch = math.deg(rx)
+			freeCamYaw = math.deg(ry)
+			if freeCamConn then freeCamConn:Disconnect() end
+			freeCamConn = RunService.RenderStepped:Connect(function(dt)
+				if not freeCamOn or not workspace.CurrentCamera then return end
+				dt = math.min(dt, 0.05)
+				local c = workspace.CurrentCamera
+				local spd = (UserInputService:IsKeyDown(Enum.KeyCode.LeftShift) and 90 or 42) * dt
+				local move = Vector3.zero
+				if UserInputService:IsKeyDown(Enum.KeyCode.W) then move += Vector3.new(0, 0, -1) end
+				if UserInputService:IsKeyDown(Enum.KeyCode.S) then move += Vector3.new(0, 0, 1) end
+				if UserInputService:IsKeyDown(Enum.KeyCode.A) then move += Vector3.new(-1, 0, 0) end
+				if UserInputService:IsKeyDown(Enum.KeyCode.D) then move += Vector3.new(1, 0, 0) end
+				if UserInputService:IsKeyDown(Enum.KeyCode.E) then move += Vector3.new(0, 1, 0) end
+				if UserInputService:IsKeyDown(Enum.KeyCode.Q) then move += Vector3.new(0, -1, 0) end
+				local rot = CFrame.fromEulerAnglesYXZ(math.rad(freeCamPitch), math.rad(freeCamYaw), 0)
+				local pos = c.CFrame.Position + (rot:VectorToWorldSpace(move) * spd)
+				c.CFrame = CFrame.new(pos) * rot
+			end)
+		else
+			if freeCamConn then freeCamConn:Disconnect(); freeCamConn = nil end
+			if cam then
+				cam.CameraType = Enum.CameraType.Custom
+				local myHum = LocalPlayer and LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+				if myHum then cam.CameraSubject = myHum end
+			end
+		end
+	end
+	table.insert(connections, UserInputService.InputBegan:Connect(function(i)
+		if freeCamOn and i.UserInputType == Enum.UserInputType.MouseButton2 then freeCamLooking = true end
+	end))
+	table.insert(connections, UserInputService.InputEnded:Connect(function(i)
+		if i.UserInputType == Enum.UserInputType.MouseButton2 then freeCamLooking = false end
+	end))
+	plLocalPanel.Destroying:Connect(function()
+		if freeCamOn then setFreeCam(false) end
+		if freezeOn then
+			freezeOn = false
+			local hrp = LocalPlayer and LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+			if hrp and hrp:IsA("BasePart") then hrp.Anchored = false end
+		end
+	end)
+	table.insert(connections, UserInputService.InputChanged:Connect(function(i)
+		if freeCamOn and freeCamLooking and i.UserInputType == Enum.UserInputType.MouseMovement then
+			freeCamYaw -= i.Delta.X * 0.25
+			freeCamPitch = clamp(freeCamPitch - i.Delta.Y * 0.25, -85, 85)
+		end
+	end))
+
+	btnTpAway.MouseButton1Click:Connect(function()
+		playClickSound()
+		spawnClickParticles(particleLayer, btnTpAway.AbsolutePosition + btnTpAway.AbsoluteSize * 0.5, 8, Theme.Accent)
+		pcall(function()
+			local myHrp = LocalPlayer and LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+			if not myHrp or not myHrp:IsA("BasePart") then return end
+			local avg = Vector3.zero
+			local cnt = 0
+			for _, o in ipairs(Players:GetPlayers()) do
+				if o ~= LocalPlayer and o.Character then
+					local hrp = o.Character:FindFirstChild("HumanoidRootPart")
+					if hrp and hrp:IsA("BasePart") then avg += hrp.Position; cnt += 1 end
+				end
+			end
+			local dir = Vector3.new(1, 0, 0)
+			if cnt > 0 then
+				avg /= cnt
+				local diff = Vector3.new(myHrp.Position.X - avg.X, 0, myHrp.Position.Z - avg.Z)
+				if diff.Magnitude > 0.5 then dir = diff.Unit end
+			else
+				dir = myHrp.CFrame.LookVector
+			end
+			myHrp.CFrame = CFrame.new(myHrp.Position + dir * 120 + Vector3.new(0, 6, 0))
+		end)
+		btnTpAway.Text = "Teleported Away!"
+		task.delay(1.1, function() if btnTpAway.Parent then btnTpAway.Text = "Teleport Away From Everyone" end end)
+	end)
+	btnFreeCam.MouseButton1Click:Connect(function()
+		playClickSound()
+		spawnClickParticles(particleLayer, btnFreeCam.AbsolutePosition + btnFreeCam.AbsoluteSize * 0.5, 6, Theme.Accent)
+		setFreeCam(not freeCamOn)
+	end)
+	btnFreezeLocal.MouseButton1Click:Connect(function()
+		playClickSound()
+		spawnClickParticles(particleLayer, btnFreezeLocal.AbsolutePosition + btnFreezeLocal.AbsoluteSize * 0.5, 6, Theme.Accent)
+		freezeOn = not freezeOn
+		btnFreezeLocal.Text = freezeOn and "Freeze Player: ON" or "Freeze Player: OFF"
+		pcall(function()
+			local myHrp = LocalPlayer and LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+			if myHrp and myHrp:IsA("BasePart") then myHrp.Anchored = freezeOn end
+		end)
+	end)
+	btnLocalCopy.MouseButton1Click:Connect(function()
+		playClickSound()
+		spawnClickParticles(particleLayer, btnLocalCopy.AbsolutePosition + btnLocalCopy.AbsoluteSize * 0.5, 6, Theme.Accent)
+		if not LocalPlayer then return end
+		local text = LocalPlayer.DisplayName .. "(@" .. LocalPlayer.Name .. ")"
+		local copied = false
+		if typeof(AshuraEnv.setclipboard) == "function" then
+			local ok = pcall(function() AshuraEnv.setclipboard(text) end)
+			copied = ok
+		end
+		btnLocalCopy.Text = copied and "Copied!" or "Copy Unavailable"
+		task.delay(1.2, function() if btnLocalCopy.Parent then btnLocalCopy.Text = "Copy Username & Display" end end)
+	end)
+
 	local friendsCache: { [number]: { count: number, list: { { plr: Player, label: string } }, busy: boolean } } = {}
 	local plInfoBox = create("Frame", {
 		Size = UDim2.new(1, 0, 1, -262),
@@ -8103,6 +8233,12 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 			tgPriority.SetVisual(false); tgWhitelist.SetVisual(false); tgFriendly.SetVisual(false)
 			return
 		end
+		local isSelf = (p == LocalPlayer)
+		plActionRow.Visible = not isSelf
+		btnCopy.Visible = not isSelf
+		btnPrioritizeFriends.Visible = not isSelf
+		tagRow.Visible = not isSelf
+		plLocalPanel.Visible = isSelf
 		local fl = getFlags(p.UserId)
 		tgPriority.SetVisual(fl.Priority); tgWhitelist.SetVisual(fl.Whitelist); tgFriendly.SetVisual(fl.Friendly)
 		do
@@ -8356,12 +8492,19 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 	-- Player row builder
 	local plRows: { [number]: { btn: TextButton, st: UIStroke, lbl: TextLabel, dot: Frame, plr: Player } } = {}
 	rebuildPlayerList = function()
-		for _, ch in ipairs(plScroll:GetChildren()) do if ch:IsA("TextButton") then ch:Destroy() end end
-		table.clear(plRows)
 		local query = string.lower(plSearchBox.Text or "")
 		local all = Players:GetPlayers()
 		plCountLbl.Text = (#all == 1) and "1 player" or (#all .. " players")
+		local present: { [number]: boolean } = {}
+		for _, plr in ipairs(all) do present[plr.UserId] = true end
+		for uid, info in pairs(plRows) do
+			if not present[uid] then
+				if info.btn and info.btn.Parent then info.btn:Destroy() end
+				plRows[uid] = nil
+			end
+		end
 		local function tagRank(plr: Player): number
+			if plr == LocalPlayer then return 0 end
 			local fl = getFlags(plr.UserId)
 			if fl.Priority then return 1 end
 			if fl.Whitelist then return 2 end
@@ -8373,27 +8516,50 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 			if ra ~= rb then return ra < rb end
 			return string.lower(a.Name) < string.lower(b.Name)
 		end)
-		for i, plr in ipairs(all) do
-			local combo = plr.Name .. " (" .. plr.DisplayName .. ")"
-			if query == "" or string.find(string.lower(combo), query, 1, true) then
+		local visIdx = 0
+		for _, plr in ipairs(all) do
+			local isSelf = (plr == LocalPlayer)
+			local combo = isSelf and "Local Player" or (plr.Name .. " (" .. plr.DisplayName .. ")")
+			local match = (query == "" or string.find(string.lower(combo .. " " .. plr.Name .. " " .. plr.DisplayName), query, 1, true))
+			local existing = plRows[plr.UserId]
+			if match then
+				visIdx += 1
+				local targetY = (visIdx - 1) * 36
+				if existing and existing.btn.Parent then
+					existing.btn.Visible = true
+					existing.lbl.Text = combo
+					local curY = existing.btn.Position.Y.Offset
+					if math.abs(curY - targetY) > 1 then
+						-- Lift moving row visually above stationary rows as it glides smoothly past!
+						local lift = (targetY < curY) and 22 or 18
+						existing.btn.ZIndex = lift
+						local tw = TweenService:Create(existing.btn, TweenInfo.new(0.42, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
+							Position = UDim2.fromOffset(0, targetY),
+						})
+						tw:Play()
+						tw.Completed:Connect(function()
+							if existing.btn and existing.btn.Parent then existing.btn.ZIndex = 18 end
+						end)
+					end
+				else
 				local row = create("TextButton", {
 					Size = UDim2.new(1, -4, 0, 32),
+					Position = UDim2.fromOffset(0, targetY),
 					BackgroundColor3 = (selectedPlayer == plr) and Theme.ControlBg or Theme.PanelBg,
 					BorderSizePixel = 0,
 					Text = "",
 					AutoButtonColor = false,
-					LayoutOrder = i,
 					ZIndex = 18,
 				}, plScroll)
 				local rst = sharpStroke(row, (selectedPlayer == plr) and Theme.Accent or Theme.ControlBorder, 1, 0)
-				local dot = create("Frame", { Size = UDim2.fromOffset(4, 16), Position = UDim2.fromOffset(0, 8), BackgroundColor3 = Theme.Accent, BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 19 }, row)
+				local dot = create("Frame", { Size = UDim2.fromOffset(4, 16), Position = UDim2.fromOffset(0, 8), BackgroundColor3 = isSelf and Theme.Accent or Theme.Accent, BackgroundTransparency = isSelf and 0 or 1, BorderSizePixel = 0, ZIndex = 19 }, row)
 				local lbl = create("TextLabel", {
 					Size = UDim2.new(1, -42, 1, 0),
 					Position = UDim2.fromOffset(9, 0),
 					BackgroundTransparency = 1,
 					Text = combo,
-					TextColor3 = (selectedPlayer == plr) and Theme.Text or Theme.TextMuted,
-					FontFace = FONT_REG,
+					TextColor3 = isSelf and Theme.AccentSoft or ((selectedPlayer == plr) and Theme.Text or Theme.TextMuted),
+					FontFace = isSelf and FONT_BOLD or FONT_REG,
 					TextSize = 11,
 					TextXAlignment = Enum.TextXAlignment.Left,
 					TextTruncate = Enum.TextTruncate.AtEnd,
@@ -8432,8 +8598,12 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 					updatePlayerInfo()
 				end)
 				plRows[plr.UserId] = { btn = row, st = rst, lbl = lbl, dot = dot, plr = plr }
+				end
+			elseif existing and existing.btn.Parent then
+				existing.btn.Visible = false
 			end
 		end
+		plScroll.CanvasSize = UDim2.fromOffset(0, visIdx * 36)
 		refreshListVisuals()
 	end
 
@@ -9246,5 +9416,5 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 end
 
 -- Export Ashura (load via require(...) or loadstring(game:HttpGet(...))())
-AshuraLog("Ashura v9.2 loaded", "accent")
+AshuraLog("Ashura v9.3 loaded", "accent")
 return Library
