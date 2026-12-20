@@ -1248,7 +1248,7 @@ end
 -- Detached Top-Left Character Preview (Clean Fade, Free Orbit, Zoom)
 
 local function createCharacterPreview(rootGroup: Frame, particleLayer: Frame, waveList: { WaveEntry }, connections: { RBXScriptConnection })
-	local PW, PH = 196, 286
+	local PW, PH = 196, 318
 	local GAP = 5
 
 	local cpShadow = create("Frame", {
@@ -1388,7 +1388,7 @@ local function createCharacterPreview(rootGroup: Frame, particleLayer: Frame, wa
 		end
 	end))
 
-	local ctrlArea = create("Frame", { Size = UDim2.new(1, -14, 0, 84), Position = UDim2.fromOffset(7, 198), BackgroundTransparency = 1 }, panel)
+	local ctrlArea = create("Frame", { Size = UDim2.new(1, -14, 0, 114), Position = UDim2.fromOffset(7, 198), BackgroundTransparency = 1 }, panel)
 	create("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 4) }, ctrlArea)
 
 	local function miniToggle(text: string, default: boolean, cb: (boolean) -> ())
@@ -1442,14 +1442,121 @@ local function createCharacterPreview(rootGroup: Frame, particleLayer: Frame, wa
 	setZoomVisual = miniSlider("Zoom", 4.5, 22.0, zoomDist, function(v) zoomDist = v end)
 	miniSlider("Rotate Speed", 0, 140, rotSpeed, function(v) rotSpeed = v end)
 
+	local userRow = create("Frame", { Size = UDim2.new(1, 0, 0, 20), BackgroundTransparency = 1 }, ctrlArea)
+	local userBox = create("TextBox", {
+		Size = UDim2.new(1, -48, 1, 0),
+		Position = UDim2.fromOffset(0, 0),
+		BackgroundColor3 = Theme.ControlBg,
+		BorderSizePixel = 0,
+		PlaceholderText = "Username...",
+		PlaceholderColor3 = Theme.TextDim,
+		Text = "",
+		TextColor3 = Theme.Text,
+		FontFace = FONT_REG,
+		TextSize = 10,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		ClearTextOnFocus = false,
+	}, userRow)
+	create("UIPadding", { PaddingLeft = UDim.new(0, 5), PaddingRight = UDim.new(0, 4) }, userBox)
+	local userSt = sharpStroke(userBox, Theme.ControlBorder, 1, 0)
+	userBox.MouseEnter:Connect(function() playHoverSound(); animTween(userSt, { Color = Theme.Accent }, 0.14) end)
+	userBox.MouseLeave:Connect(function() if not userBox:IsFocused() then animTween(userSt, { Color = Theme.ControlBorder }, 0.16) end end)
+	userBox.Focused:Connect(function() playClickSound(); animTween(userSt, { Color = Theme.Accent }, 0.12) end)
+
+	local dummyBtn = create("TextButton", {
+		Size = UDim2.fromOffset(44, 20),
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.fromScale(1, 0),
+		BackgroundColor3 = Theme.ControlBg,
+		BorderSizePixel = 0,
+		Text = "Dummy",
+		TextColor3 = Theme.Text,
+		FontFace = FONT_REG,
+		TextSize = 10,
+		AutoButtonColor = false,
+	}, userRow)
+	local dummySt = sharpStroke(dummyBtn, Theme.ControlBorder, 1, 0)
+	attachHoverSheen(dummyBtn)
+	dummyBtn.MouseEnter:Connect(function() playHoverSound(); animTween(dummySt, { Color = Theme.Accent }, 0.14) end)
+	dummyBtn.MouseLeave:Connect(function() animTween(dummySt, { Color = Theme.ControlBorder }, 0.16) end)
+
+	local loadReqTok = 0
+	local function loadUserAvatarByName(rawName: string)
+		local name = string.gsub(rawName or "", "^%s*(.-)%s*$", "%1")
+		if name == "" then loadNeutralDummy(); return end
+		loadReqTok += 1
+		local tok = loadReqTok
+		spawnClickParticles(particleLayer, userBox.AbsolutePosition + userBox.AbsoluteSize * 0.5, 6, Theme.Accent)
+		playClickSound()
+		userBox.PlaceholderText = "Loading..."
+		task.spawn(function()
+			local okId, uid = pcall(function() return Players:GetUserIdFromNameAsync(name) end)
+			if tok ~= loadReqTok then return end
+			if not okId or not uid then
+				userBox.Text = ""
+				userBox.PlaceholderText = "Not found"
+				animTween(userSt, { Color = Color3.fromRGB(226, 108, 108) }, 0.14)
+				task.delay(1.3, function()
+					if userBox.Parent and tok == loadReqTok then
+						userBox.PlaceholderText = "Username..."
+						animTween(userSt, { Color = Theme.ControlBorder }, 0.16)
+					end
+				end)
+				return
+			end
+			local okM, model = pcall(function() return Players:CreateHumanoidModelFromUserId(uid) end)
+			if tok ~= loadReqTok then if okM and model then model:Destroy() end; return end
+			if not okM or not model then
+				userBox.PlaceholderText = "Failed"
+				task.delay(1.2, function() if userBox.Parent and tok == loadReqTok then userBox.PlaceholderText = "Username..." end end)
+				return
+			end
+			normalizeRigUpright(model)
+			if cloneRig then cloneRig:Destroy(); cloneRig = nil end
+			model.Parent = worldModel
+			cloneRig = model
+			rigCenter = Vector3.new(0, 0.25, 0)
+			defaultZoom = computeFitDist(cam.FieldOfView)
+			zoomDist = defaultZoom
+			setZoomVisual(zoomDist)
+			userBox.PlaceholderText = "Username..."
+			animTween(userSt, { Color = Theme.Accent }, 0.16)
+			task.delay(0.8, function() if userBox.Parent and not userBox:IsFocused() then animTween(userSt, { Color = Theme.ControlBorder }, 0.2) end end)
+		end)
+	end
+	userBox.FocusLost:Connect(function(enterPressed)
+		if enterPressed then
+			loadUserAvatarByName(userBox.Text)
+		else
+			animTween(userSt, { Color = Theme.ControlBorder }, 0.16)
+		end
+	end)
+	dummyBtn.MouseButton1Click:Connect(function()
+		loadReqTok += 1
+		playClickSound()
+		spawnClickParticles(particleLayer, dummyBtn.AbsolutePosition + dummyBtn.AbsoluteSize * 0.5, 6, Theme.Accent)
+		userBox.Text = ""
+		userBox.PlaceholderText = "Username..."
+		loadNeutralDummy()
+	end)
+
 	local resetBtn = create("TextButton", { Size = UDim2.new(1, 0, 0, 16), BackgroundColor3 = Theme.ControlBg, Text = "Reset View", TextColor3 = Theme.Text, FontFace = FONT_REG, TextSize = 10, AutoButtonColor = false, BorderSizePixel = 0 }, ctrlArea)
-	sharpStroke(resetBtn, Theme.ControlBorder, 1, 0)
-	resetBtn.MouseButton1Click:Connect(function() yaw = 20; pitch = 8; zoomDist = defaultZoom; setZoomVisual(zoomDist) end)
+	local resetSt = sharpStroke(resetBtn, Theme.ControlBorder, 1, 0)
+	attachHoverSheen(resetBtn)
+	resetBtn.MouseEnter:Connect(function() playHoverSound(); animTween(resetSt, { Color = Theme.Accent }, 0.14) end)
+	resetBtn.MouseLeave:Connect(function() animTween(resetSt, { Color = Theme.ControlBorder }, 0.16) end)
+	resetBtn.MouseButton1Click:Connect(function()
+		playClickSound()
+		spawnClickParticles(particleLayer, resetBtn.AbsolutePosition + resetBtn.AbsoluteSize * 0.5, 6, Theme.Accent)
+		yaw = 20; pitch = 8; zoomDist = defaultZoom; setZoomVisual(zoomDist)
+	end)
 
 	onThemeChange(function()
 		panel.BackgroundColor3 = Theme.OuterBg; pStroke.Color = Theme.ShellBorder
 		vpWrap.BackgroundColor3 = Theme.PanelBg; vpStroke.Color = Theme.ControlBorder
-		resetBtn.BackgroundColor3 = Theme.ControlBg; resetBtn.TextColor3 = Theme.Text
+		resetBtn.BackgroundColor3 = Theme.ControlBg; resetBtn.TextColor3 = Theme.Text; resetSt.Color = Theme.ControlBorder
+		userBox.BackgroundColor3 = Theme.ControlBg; userBox.TextColor3 = Theme.Text; userSt.Color = Theme.ControlBorder
+		dummyBtn.BackgroundColor3 = Theme.ControlBg; dummyBtn.TextColor3 = Theme.Text; dummySt.Color = Theme.ControlBorder
 	end)
 
 	local shown = false
@@ -5356,7 +5463,7 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 	end
 	local opts = options or {}
 	local titleText = opts.Title or "Ashura"
-	local buildText = opts.Build or "v9.0"
+	local buildText = opts.Build or "v9.1"
 	local curSize = opts.Size or Vector2.new(604, 448)
 	local DOCK_W, DOCK_GAP, FOOTER_H, PAD = 84, 5, 26, 8
 	local MIN_SIZE, MAX_SIZE = Vector2.new(500, 360), Vector2.new(980, 720)
@@ -7770,6 +7877,7 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 		fl.Priority = nextVal
 		if nextVal then fl.Whitelist = false; fl.Friendly = false end
 		AshuraPlayerStore.Set(selectedPlayer.UserId, fl)
+		rebuildPlayerList()
 		refreshListVisuals()
 	end)
 	local tgWhitelist = makeTagToggle("Whitelist", Color3.fromRGB(82, 224, 138), 2, function()
@@ -7779,6 +7887,7 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 		fl.Whitelist = nextVal
 		if nextVal then fl.Priority = false; fl.Friendly = false end
 		AshuraPlayerStore.Set(selectedPlayer.UserId, fl)
+		rebuildPlayerList()
 		refreshListVisuals()
 	end)
 	local tgFriendly = makeTagToggle("Friendly", Color3.fromRGB(88, 198, 255), 3, function()
@@ -7788,6 +7897,7 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 		fl.Friendly = nextVal
 		if nextVal then fl.Priority = false; fl.Whitelist = false end
 		AshuraPlayerStore.Set(selectedPlayer.UserId, fl)
+		rebuildPlayerList()
 		refreshListVisuals()
 	end)
 
@@ -8082,6 +8192,7 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 				cleared += 1
 			end
 		end
+		rebuildPlayerList()
 		refreshListVisuals()
 		updatePlayerInfo()
 		spawnClickParticles(particleLayer, btnUnprioritizeAll.AbsolutePosition + btnUnprioritizeAll.AbsoluteSize * 0.5, 6, Color3.fromRGB(226, 108, 108))
@@ -8139,6 +8250,7 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 				end
 			end
 		end
+		rebuildPlayerList()
 		refreshListVisuals()
 		updatePlayerInfo()
 		spawnClickParticles(particleLayer, btnPrioritizeFriends.AbsolutePosition + btnPrioritizeFriends.AbsoluteSize * 0.5, 6, targetVal and Color3.fromRGB(238, 174, 72) or Color3.fromRGB(160, 170, 185))
@@ -8209,7 +8321,18 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 		local query = string.lower(plSearchBox.Text or "")
 		local all = Players:GetPlayers()
 		plCountLbl.Text = (#all == 1) and "1 player" or (#all .. " players")
-		table.sort(all, function(a, b) return string.lower(a.Name) < string.lower(b.Name) end)
+		local function tagRank(plr: Player): number
+			local fl = getFlags(plr.UserId)
+			if fl.Priority then return 1 end
+			if fl.Whitelist then return 2 end
+			if fl.Friendly then return 3 end
+			return 4
+		end
+		table.sort(all, function(a, b)
+			local ra, rb = tagRank(a), tagRank(b)
+			if ra ~= rb then return ra < rb end
+			return string.lower(a.Name) < string.lower(b.Name)
+		end)
 		for i, plr in ipairs(all) do
 			local combo = plr.Name .. " (" .. plr.DisplayName .. ")"
 			if query == "" or string.find(string.lower(combo), query, 1, true) then
@@ -9083,5 +9206,5 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 end
 
 -- Export Ashura (load via require(...) or loadstring(game:HttpGet(...))())
-AshuraLog("Ashura v9.0 loaded", "accent")
+AshuraLog("Ashura v9.1 loaded", "accent")
 return Library
