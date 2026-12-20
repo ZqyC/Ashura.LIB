@@ -1481,28 +1481,74 @@ local function createCharacterPreview(rootGroup: Frame, particleLayer: Frame, wa
 	dummyBtn.MouseLeave:Connect(function() animTween(dummySt, { Color = Theme.ControlBorder }, 0.16) end)
 
 	local loadReqTok = 0
+	local avatarCache: { [string]: Model } = {}
+	local userIdCache: { [string]: number } = {}
+	local function applyPreviewModel(model: Model)
+		if cloneRig then cloneRig:Destroy(); cloneRig = nil end
+		model.Parent = worldModel
+		cloneRig = model
+		rigCenter = Vector3.new(0, 0.25, 0)
+		defaultZoom = computeFitDist(cam.FieldOfView)
+		zoomDist = defaultZoom
+		setZoomVisual(zoomDist)
+		userBox.PlaceholderText = "Username..."
+		animTween(userSt, { Color = Theme.Accent }, 0.16)
+		task.delay(0.7, function() if userBox.Parent and not userBox:IsFocused() then animTween(userSt, { Color = Theme.ControlBorder }, 0.2) end end)
+	end
 	local function loadUserAvatarByName(rawName: string)
 		local name = string.gsub(rawName or "", "^%s*(.-)%s*$", "%1")
 		if name == "" then loadNeutralDummy(); return end
+		local key = string.lower(name)
 		loadReqTok += 1
 		local tok = loadReqTok
 		spawnClickParticles(particleLayer, userBox.AbsolutePosition + userBox.AbsoluteSize * 0.5, 6, Theme.Accent)
 		playClickSound()
+
+		-- 1. Instant 0ms cache hit
+		local cached = avatarCache[key]
+		if cached then
+			local okC, cloned = pcall(function() return cached:Clone() end)
+			if okC and cloned then applyPreviewModel(cloned); return end
+		end
+
+		-- 2. Instant 0ms live clone if player is in the current server
+		for _, plr in ipairs(Players:GetPlayers()) do
+			if (string.lower(plr.Name) == key or string.lower(plr.DisplayName) == key) and plr.Character then
+				local ch = plr.Character
+				local prevArch = ch.Archivable; ch.Archivable = true
+				local okC, cloned = pcall(function() return ch:Clone() end)
+				ch.Archivable = prevArch
+				if okC and cloned then
+					normalizeRigUpright(cloned)
+					local okSave, copy = pcall(function() return cloned:Clone() end)
+					if okSave and copy then avatarCache[key] = copy end
+					applyPreviewModel(cloned)
+					return
+				end
+			end
+		end
+
+		-- 3. Remote fetch for offline users (cached afterward)
 		userBox.PlaceholderText = "Loading..."
 		task.spawn(function()
-			local okId, uid = pcall(function() return Players:GetUserIdFromNameAsync(name) end)
-			if tok ~= loadReqTok then return end
-			if not okId or not uid then
-				userBox.Text = ""
-				userBox.PlaceholderText = "Not found"
-				animTween(userSt, { Color = Color3.fromRGB(226, 108, 108) }, 0.14)
-				task.delay(1.3, function()
-					if userBox.Parent and tok == loadReqTok then
-						userBox.PlaceholderText = "Username..."
-						animTween(userSt, { Color = Theme.ControlBorder }, 0.16)
-					end
-				end)
-				return
+			local uid = userIdCache[key]
+			if not uid then
+				local okId, res = pcall(function() return Players:GetUserIdFromNameAsync(name) end)
+				if tok ~= loadReqTok then return end
+				if not okId or not res then
+					userBox.Text = ""
+					userBox.PlaceholderText = "Not found"
+					animTween(userSt, { Color = Color3.fromRGB(226, 108, 108) }, 0.14)
+					task.delay(1.3, function()
+						if userBox.Parent and tok == loadReqTok then
+							userBox.PlaceholderText = "Username..."
+							animTween(userSt, { Color = Theme.ControlBorder }, 0.16)
+						end
+					end)
+					return
+				end
+				uid = res
+				userIdCache[key] = uid
 			end
 			local okM, model = pcall(function() return Players:CreateHumanoidModelFromUserId(uid) end)
 			if tok ~= loadReqTok then if okM and model then model:Destroy() end; return end
@@ -1512,16 +1558,9 @@ local function createCharacterPreview(rootGroup: Frame, particleLayer: Frame, wa
 				return
 			end
 			normalizeRigUpright(model)
-			if cloneRig then cloneRig:Destroy(); cloneRig = nil end
-			model.Parent = worldModel
-			cloneRig = model
-			rigCenter = Vector3.new(0, 0.25, 0)
-			defaultZoom = computeFitDist(cam.FieldOfView)
-			zoomDist = defaultZoom
-			setZoomVisual(zoomDist)
-			userBox.PlaceholderText = "Username..."
-			animTween(userSt, { Color = Theme.Accent }, 0.16)
-			task.delay(0.8, function() if userBox.Parent and not userBox:IsFocused() then animTween(userSt, { Color = Theme.ControlBorder }, 0.2) end end)
+			local okSave, copy = pcall(function() return model:Clone() end)
+			if okSave and copy then avatarCache[key] = copy end
+			applyPreviewModel(model)
 		end)
 	end
 	userBox.FocusLost:Connect(function(enterPressed)
@@ -5463,7 +5502,7 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 	end
 	local opts = options or {}
 	local titleText = opts.Title or "Ashura"
-	local buildText = opts.Build or "v9.1"
+	local buildText = opts.Build or "v9.2"
 	local curSize = opts.Size or Vector2.new(604, 448)
 	local DOCK_W, DOCK_GAP, FOOTER_H, PAD = 84, 5, 26, 8
 	local MIN_SIZE, MAX_SIZE = Vector2.new(500, 360), Vector2.new(980, 720)
@@ -7870,6 +7909,7 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 	end
 
 	local refreshListVisuals: () -> () = function() end
+	local rebuildPlayerList: () -> () = function() end
 	local tgPriority = makeTagToggle("Priority", Color3.fromRGB(226, 108, 108), 1, function()
 		if not selectedPlayer then return end
 		local fl = getFlags(selectedPlayer.UserId)
@@ -8315,7 +8355,7 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 
 	-- Player row builder
 	local plRows: { [number]: { btn: TextButton, st: UIStroke, lbl: TextLabel, dot: Frame, plr: Player } } = {}
-	local function rebuildPlayerList()
+	rebuildPlayerList = function()
 		for _, ch in ipairs(plScroll:GetChildren()) do if ch:IsA("TextButton") then ch:Destroy() end end
 		table.clear(plRows)
 		local query = string.lower(plSearchBox.Text or "")
@@ -9206,5 +9246,5 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 end
 
 -- Export Ashura (load via require(...) or loadstring(game:HttpGet(...))())
-AshuraLog("Ashura v9.1 loaded", "accent")
+AshuraLog("Ashura v9.2 loaded", "accent")
 return Library
