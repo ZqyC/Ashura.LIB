@@ -2421,7 +2421,10 @@ local function runAshuraStartup(ctx: any)
 		end
 	end
 
+	local startupFinished = false
 	local function finishStartup()
+		if startupFinished then return end
+		startupFinished = true
 		ctx.Window._startupDone = true
 		if ctx.onFinish then ctx.onFinish() end
 		ctx.bottomDock.Visible = true
@@ -2519,6 +2522,66 @@ local function runAshuraStartup(ctx: any)
 				BorderSizePixel = 0,
 				ZIndex = 246,
 			}, stLayer)
+			local introSkipped = false
+			local skipShadow = create("Frame", {
+				Name = "SkipIntroShadow",
+				Size = UDim2.fromOffset(104, 30),
+				AnchorPoint = Vector2.new(1, 1),
+				Position = UDim2.new(1, -24, 1, -22),
+				BackgroundTransparency = 1,
+				BorderSizePixel = 0,
+				ZIndex = 260,
+			}, introHost)
+			addDropShadow(skipShadow, 12, 0.72)
+			setShadowHostAlpha(skipShadow, 1)
+			local skipGroup = create("CanvasGroup", {
+				Name = "SkipIntroBtn",
+				Size = UDim2.fromOffset(104, 30),
+				AnchorPoint = Vector2.new(1, 1),
+				Position = UDim2.new(1, -24, 1, -22),
+				BackgroundColor3 = Theme.OuterBg,
+				BorderSizePixel = 0,
+				GroupTransparency = 1,
+				ZIndex = 261,
+			}, introHost)
+			local skipSt = sharpStroke(skipGroup, ac, 1.2, 0.35)
+			local skipAccentBar = create("Frame", { Size = UDim2.new(1, 0, 0, 2), BackgroundColor3 = ac, BorderSizePixel = 0, ZIndex = 262 }, skipGroup)
+			local skipBtn = create("TextButton", {
+				Size = UDim2.fromScale(1, 1),
+				BackgroundTransparency = 1,
+				Text = "Skip Intro",
+				TextColor3 = Theme.Text,
+				FontFace = FONT_BOLD,
+				TextSize = 11,
+				AutoButtonColor = false,
+				ZIndex = 263,
+			}, skipGroup)
+			attachHoverSheen(skipBtn)
+			skipBtn.MouseEnter:Connect(function()
+				playHoverSound()
+				animTween(skipSt, { Transparency = 0 }, 0.14)
+				animTween(skipBtn, { TextColor3 = Color3.new(1, 1, 1) }, 0.14)
+			end)
+			skipBtn.MouseLeave:Connect(function()
+				animTween(skipSt, { Transparency = 0.35 }, 0.16)
+				animTween(skipBtn, { TextColor3 = Theme.Text }, 0.16)
+			end)
+			animTween(skipGroup, { GroupTransparency = 0 }, 0.35)
+			fadeShadowHost(skipShadow, 0, 0.35)
+			skipBtn.MouseButton1Click:Connect(function()
+				if introSkipped then return end
+				introSkipped = true
+				playClickSound()
+				spawnIntroBurst(introHost, skipGroup.AbsolutePosition.X + skipGroup.AbsoluteSize.X * 0.5, skipGroup.AbsolutePosition.Y + skipGroup.AbsoluteSize.Y * 0.5, 14, ac, true)
+				animTween(skipGroup, { GroupTransparency = 1 }, 0.18)
+				fadeShadowHost(skipShadow, 1, 0.18)
+				if stBlur and stBlur.Parent then
+					TweenService:Create(stBlur, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = 0 }):Play()
+				end
+				task.delay(0.18, function()
+					finishStartup()
+				end)
+			end)
 
 			-- HUGE Vector Calligraphy Script "A" + 4-Point Star Emblem
 			local logoWrap = create("Frame", {
@@ -4385,6 +4448,7 @@ function AshuraAppearances.RebuildParticles(sg: ScreenGui)
 	if #AshuraAppearances.Drops > 0 then
 		AshuraAppearances.Conn = RunService.RenderStepped:Connect(function(dt)
 			if not l.Parent then return end
+			dt = math.min(dt, 0.05)
 			for _, d in ipairs(AshuraAppearances.Drops) do
 				local nx = d.f.Position.X.Scale + d.vx * dt
 				local ny = d.f.Position.Y.Scale + d.vy * dt
@@ -5033,6 +5097,22 @@ local function populateAshuraSettings(SettingsTab: any, Window: any)
 		end },
 	})
 	UISec:AddButton({ Text = "Unload UI", Callback = function() Window:Destroy() end })
+	UISec:AddButton({ Text = "Copy Join Script", Tooltip = "Copies a TeleportToPlaceInstance join script for your current server.", Callback = function()
+		local joinCode = string.format('game:GetService("TeleportService"):TeleportToPlaceInstance(%d, "%s", game:GetService("Players").LocalPlayer)', game.PlaceId, game.JobId)
+		local copied = false
+		pcall(function()
+			local env: any = (getfenv and getfenv() or _G)
+			if typeof(env.setclipboard) == "function" then
+				env.setclipboard(joinCode)
+				copied = true
+			end
+		end)
+		if copied then
+			AshuraNotify.Show(Window._screenGui, "Join Script Copied", "Copied server join script for PlaceId " .. tostring(game.PlaceId) .. ".", 4)
+		else
+			AshuraNotify.Show(Window._screenGui, "Copy Unavailable", "setclipboard is not available in this environment.", 4)
+		end
+	end })
 end
 
 local function createAshuraCursor(PlayerGui: Instance)
@@ -5250,7 +5330,7 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 	end
 	local opts = options or {}
 	local titleText = opts.Title or "Ashura.Lib"
-	local buildText = opts.Build or "v8.5"
+	local buildText = opts.Build or "v8.6"
 	local curSize = opts.Size or Vector2.new(604, 448)
 	local DOCK_W, DOCK_GAP, FOOTER_H, PAD = 84, 5, 26, 8
 	local MIN_SIZE, MAX_SIZE = Vector2.new(500, 360), Vector2.new(980, 720)
@@ -6278,7 +6358,10 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 	end))
 
 	local elapsed = 0
+	local lastWaveSeqKey = ""
+	local cachedWaveSeq: { [any]: ColorSequence } = {}
 	table.insert(connections, RunService.RenderStepped:Connect(function(dt)
+		dt = math.min(dt, 0.05)
 		elapsed += dt
 		animateLogo(elapsed); dragFX.Animate(elapsed); charPreview.Animate(dt); graphPreview.Animate(elapsed); colorPopup.Animate(elapsed); tooltipPopup.Animate(elapsed); animateTopInfo(elapsed)
 		if bgAnimateFn and bgHost.Visible then
@@ -6303,6 +6386,14 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 		end
 
 		local oDeep, oSoft = activeOutlinePair()
+		local curWaveKey = table.concat({
+			tostring(AnimConfig.OutlineStyle),
+			string.format("%.2f", AnimConfig.OutlineLength),
+			string.format("%d,%d,%d", math.floor(oDeep.R * 255), math.floor(oDeep.G * 255), math.floor(oDeep.B * 255)),
+			string.format("%d,%d,%d", math.floor(oSoft.R * 255), math.floor(oSoft.G * 255), math.floor(oSoft.B * 255)),
+		}, "|")
+		local rebuildSeq = (curWaveKey ~= lastWaveSeqKey)
+		if rebuildSeq then lastWaveSeqKey = curWaveKey; table.clear(cachedWaveSeq) end
 		local glowAlpha = clamp(1 - AnimConfig.OutlineGlow, 0, 0.9)
 		for _, w in ipairs(waveList) do
 			if w.grad.Parent then
@@ -6320,7 +6411,7 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 					targetT = 0
 				elseif AnimConfig.OutlineStyle == "Comet" then
 					w.grad.Enabled = true
-					w.grad.Color = waveSequence(base, oDeep, oSoft, AnimConfig.OutlineLength * 0.45)
+					if rebuildSeq or not cachedWaveSeq[w.grad] then local seq = waveSequence(base, oDeep, oSoft, AnimConfig.OutlineLength * 0.45); cachedWaveSeq[w.grad] = seq; w.grad.Color = seq end
 					w.grad.Rotation = (elapsed * AnimConfig.WaveSpeed * 2.1 * w.mult + w.phase) % 360
 					w.stroke.Color = Color3.new(1, 1, 1)
 					targetT = glowAlpha * 0.45
@@ -6346,7 +6437,7 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 					targetT = glowAlpha * 0.35
 				else
 					w.grad.Enabled = true
-					w.grad.Color = waveSequence(base, oDeep, oSoft, AnimConfig.OutlineLength)
+					if rebuildSeq or not cachedWaveSeq[w.grad] then local seq = waveSequence(base, oDeep, oSoft, AnimConfig.OutlineLength); cachedWaveSeq[w.grad] = seq; w.grad.Color = seq end
 					w.grad.Rotation = (elapsed * AnimConfig.WaveSpeed * w.mult + w.phase) % 360
 					w.stroke.Color = Color3.new(1, 1, 1)
 					targetT = glowAlpha * 0.35
@@ -7611,19 +7702,28 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 		local sqSt = sharpStroke(sq, Theme.ControlBorder, 1, 0)
 		local lbl = create("TextLabel", { Size = UDim2.new(1, -20, 1, 0), Position = UDim2.fromOffset(18, 0), BackgroundTransparency = 1, Text = label, TextColor3 = Theme.TextMuted, FontFace = FONT_REG, TextSize = 10, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 18 }, btn)
 		attachHoverSheen(btn)
-		btn.MouseButton1Click:Connect(function() playClickSound(); spawnClickParticles(particleLayer, btn.AbsolutePosition + btn.AbsoluteSize * 0.5, 6, Theme.Accent); onClick() end)
+		btn.MouseButton1Click:Connect(function()
+			playClickSound()
+			spawnClickParticles(particleLayer, btn.AbsolutePosition + btn.AbsoluteSize * 0.5, 8, accentCol)
+			onClick()
+		end)
 		return {
 			btn = btn, st = st, sq = sq, sqSt = sqSt, lbl = lbl, col = accentCol,
 			SetVisual = function(on: boolean)
-				animTween(sq, { BackgroundColor3 = on and accentCol or Theme.PanelBg }, 0.22)
-				animTween(sqSt, { Color = on and accentCol or Theme.ControlBorder }, 0.22)
-				animTween(st, { Color = on and accentCol or Theme.ControlBorder }, 0.22)
-				animTween(lbl, { TextColor3 = on and Theme.Text or Theme.TextMuted }, 0.22)
-				animTween(btn, { BackgroundColor3 = on and Color3.new(
-					Theme.ControlBg.R * 0.86 + accentCol.R * 0.14,
-					Theme.ControlBg.G * 0.86 + accentCol.G * 0.14,
-					Theme.ControlBg.B * 0.86 + accentCol.B * 0.14
-				) or Theme.ControlBg }, 0.22)
+				local brightCol = accentCol:Lerp(Color3.new(1, 1, 1), 0.18)
+				local tintBg = Color3.new(
+					Theme.ControlBg.R * 0.62 + accentCol.R * 0.38,
+					Theme.ControlBg.G * 0.62 + accentCol.G * 0.38,
+					Theme.ControlBg.B * 0.62 + accentCol.B * 0.38
+				)
+				animTween(sq, {
+					BackgroundColor3 = on and brightCol or Theme.PanelBg,
+					Size = on and UDim2.fromOffset(10, 10) or UDim2.fromOffset(9, 9),
+				}, 0.18)
+				animTween(sqSt, { Color = on and Color3.new(1, 1, 1) or Theme.ControlBorder, Thickness = on and 1.2 or 1 }, 0.18)
+				animTween(st, { Color = on and brightCol or Theme.ControlBorder, Thickness = on and 1.5 or 1 }, 0.18)
+				animTween(lbl, { TextColor3 = on and Color3.new(1, 1, 1) or Theme.TextMuted }, 0.18)
+				animTween(btn, { BackgroundColor3 = on and tintBg or Theme.ControlBg }, 0.18)
 			end,
 		}
 	end
