@@ -1626,12 +1626,12 @@ local function createGraphPreviewWindow(rootGroup: Frame, mainShell: Frame, part
 	}
 end
 
--- Ashura.Lib Window Constructor
+-- Ashura Window Constructor
 
--- Ashura.Lib Filesystem Config Manager (Ashura.Lib/configs/<name>.cfg)
+-- Ashura Filesystem Config Manager (Ashura/configs/<name>.cfg)
 -- Safe pcall wrappers: works with executor FS APIs and falls back in Studio.
 local AshuraConfig = {
-	Directory = "Ashura.Lib",
+	Directory = "Ashura",
 	Folders = { "/fonts", "/configs" },
 	SchemaVersion = 1,
 	Memory = {} :: { [string]: string },
@@ -1732,7 +1732,7 @@ function AshuraConfig.Save(name: string, flagsGet: { [string]: () -> any }): (bo
 		end
 	end
 	local payload = {
-		Product = "Ashura.Lib",
+		Product = "Ashura",
 		SchemaVersion = AshuraConfig.SchemaVersion,
 		ExportedAt = os.time(),
 		Flags = snap,
@@ -1859,7 +1859,7 @@ function AshuraConfig.SaveTheme(name: string): (boolean, string)
 	local p = AshuraConfig.ThemePath(valid)
 	if not p then return false, "Invalid theme path." end
 	local payload = {
-		Product = "Ashura.Lib",
+		Product = "Ashura",
 		Type = "ThemeProfile",
 		SchemaVersion = AshuraConfig.SchemaVersion,
 		Theme = {
@@ -1975,8 +1975,8 @@ pcall(AshuraConfig.LoadTheme, "default")
 
 -- Katana Sword Builder (User texture rbxassetid://15571458303)
 local function buildGothicSword(parent: GuiObject, ac: Color3): (Frame, (number) -> ())
-	local SW_W, SW_H = 1480, 220
-	local IMG_W, IMG_H = 1480, 580
+	local SW_W, SW_H = 1040, 220
+	local IMG_W, IMG_H = 1040, 580
 	local root = create("Frame", {
 		Name = "KatanaSword",
 		Size = UDim2.fromOffset(SW_W, SW_H),
@@ -2050,7 +2050,7 @@ local function buildGothicSword(parent: GuiObject, ac: Color3): (Frame, (number)
 	return root, animSword
 end
 
--- Procedural 3D Extruded Wordmark Builder ("Ashura.Lib" stacked like the A+ logo)
+-- Procedural 3D Extruded Wordmark Builder ("Ashura" stacked like the A+ logo)
 local function build3DWordmark(parent: GuiObject, textStr: string, ac: Color3): (Frame, { Frame }, (number) -> ())
 	local charW = 56
 	local totalW = #textStr * charW + 28
@@ -2177,7 +2177,7 @@ end
 -- Startup Sequence v5.3:
 --   Shared Lighting BlurEffect -> Login (IIV/123) -> Sleek Loading Bar
 --   -> Square Loader Dashboard (real configs) -> MASSIVE Intro (NO circle,
---      huge A+ slides left, 3D extruded Ashura.Lib, detailed Gothic Sword,
+--      huge A+ slides left, 3D extruded Ashura, detailed Gothic Sword,
 --      shard particles, zero audio) -> Main GUI
 -- Vector Calligraphy Script "A" + Sharp 4-Point Sparkle Star Emblem
 -- Drawn with tapered cubic Bezier strokes (matches user's logo artwork)
@@ -2499,7 +2499,7 @@ local function runAshuraStartup(ctx: any)
 	local runQuickLoading: () -> ()
 
 	-- STAGE 4: MASSIVE Cinematic Intro (NO circle! NO audio! NO spinning!)
-	-- Huge A+ pops & bursts shards -> slides left -> 3D extruded Ashura.Lib
+	-- Huge A+ pops & bursts shards -> slides left -> 3D extruded Ashura
 	-- + Detailed Emo/Gothic Broadsword draws underneath!
 	runIntro = function()
 		if skipIntro then
@@ -2606,10 +2606,10 @@ local function runAshuraStartup(ctx: any)
 			logoF.Position = UDim2.fromScale(0.5, 0.5)
 			table.insert(stLogoAnims, logoFn)
 
-			-- 3D Extruded Wordmark "Ashura.Lib"
-			local wordRoot, letterCells, animWord = build3DWordmark(introHost, "ASHURA.LIB", ac)
+			-- 3D Extruded Wordmark "Ashura"
+			local wordRoot, letterCells, animWord = build3DWordmark(introHost, "ASHURA", ac)
 			wordRoot.AnchorPoint = Vector2.new(0, 0.5)
-			wordRoot.Position = UDim2.new(0.5, -225, 0.43, -2)
+			wordRoot.Position = UDim2.new(0.5, -115, 0.43, -2)
 			table.insert(stLogoAnims, animWord)
 
 			-- MASSIVE Katana clipped container (slices left -> right with audio rbxassetid://95338721460520!)
@@ -2617,7 +2617,7 @@ local function runAshuraStartup(ctx: any)
 				Name = "SwordRevealClip",
 				Size = UDim2.fromOffset(0, 220),
 				AnchorPoint = Vector2.new(0, 0.5),
-				Position = UDim2.new(0.5, -740, 0.43, 108),
+				Position = UDim2.new(0.5, -520, 0.43, 108),
 				Rotation = -5,
 				BackgroundTransparency = 1,
 				BorderSizePixel = 0,
@@ -2638,13 +2638,13 @@ local function runAshuraStartup(ctx: any)
 
 			BlurIn.Completed:Wait()
 
-			-- Slide HUGE A+ smoothly left + reveal 3D Ashura.Lib + unsheathe Gothic Sword
+			-- Slide HUGE A+ smoothly left + reveal 3D Ashura + unsheathe Gothic Sword
 			TweenService:Create(logoWrap, TweenInfo.new(0.7, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
-				Position = UDim2.new(0.5, -315, 0.43, 0),
+				Position = UDim2.new(0.5, -205, 0.43, 0),
 			}):Play()
 			TweenService:Create(logoSc, TweenInfo.new(0.7, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), { Scale = 1.02 }):Play()
 
-			-- Pop letters of 3D extruded Ashura.Lib in one by one
+			-- Pop letters of 3D extruded Ashura in one by one
 			task.spawn(function()
 				task.wait(0.18)
 				for idx, cell in ipairs(letterCells) do
@@ -2684,7 +2684,7 @@ local function runAshuraStartup(ctx: any)
 				if IntroConfig.ShowKatana and swordClip.Parent then
 					swordClip.Visible = true
 					TweenService:Create(swordClip, TweenInfo.new(0.52, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
-						Size = UDim2.fromOffset(1480, 220),
+						Size = UDim2.fromOffset(1040, 220),
 						Rotation = 0,
 					}):Play()
 					TweenService:Create(swordRoot, TweenInfo.new(0.52, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
@@ -2752,7 +2752,7 @@ local function runAshuraStartup(ctx: any)
 	end
 
 	-- STAGE 3: Square Loader Dashboard (NO Loader tab, crisp obsidian cards,
-	-- animated wave borders, real Config dropdown from Ashura.Lib/configs/)
+	-- animated wave borders, real Config dropdown from Ashura/configs/)
 	runLoaderDashboard = function()
 		if skipLoader then
 			runIntro()
@@ -3227,7 +3227,7 @@ local function runAshuraStartup(ctx: any)
 		rebuildDropdown()
 
 		addLog("User Status: Verified", Color3.fromRGB(82, 224, 138))
-		addLog("Config folder: Ashura.Lib/configs", Theme.TextMuted)
+		addLog("Config folder: Ashura/configs", Theme.TextMuted)
 		addLog("Loader: Ready", Theme.TextMuted)
 
 		local clockAlive = true
@@ -3255,7 +3255,7 @@ local function runAshuraStartup(ctx: any)
 			detectedConfigs = AshuraConfig.List()
 			cfgCountLbl.Text = tostring(#detectedConfigs) .. " saved config(s) found."
 			rebuildDropdown()
-			addLog("Scanned Ashura.Lib/configs: " .. tostring(#detectedConfigs) .. " found", ac)
+			addLog("Scanned Ashura/configs: " .. tostring(#detectedConfigs) .. " found", ac)
 		end)
 
 		prepBtn.MouseEnter:Connect(function() playHoverSound(); prepSt.Color = Theme.AccentSoft end)
@@ -3505,7 +3505,7 @@ local function runAshuraStartup(ctx: any)
 			Size = UDim2.new(1, -32, 0, 18),
 			Position = UDim2.fromOffset(16, 15),
 			BackgroundTransparency = 1,
-			Text = "ashura.lib / sign in",
+			Text = "ashura / sign in",
 			TextColor3 = Theme.TextMuted,
 			FontFace = FONT_REG,
 			TextSize = 12,
@@ -4298,7 +4298,7 @@ local CursorConfig = {
 }
 
 local AshuraPlayerStore = {
-	Path = "Ashura.Lib/players.cfg",
+	Path = "Ashura/players.cfg",
 	Data = {} :: { [string]: { Priority: boolean, Whitelist: boolean, Friendly: boolean } },
 }
 function AshuraPlayerStore.Load()
@@ -4520,10 +4520,10 @@ local function checkAshuraDuplicateSession(): boolean
 	local logoHolder = create("Frame", { Size = UDim2.fromOffset(26, 26), AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0, 0.5), BackgroundTransparency = 1, ZIndex = 6 }, hdr)
 	buildScriptALogo(logoHolder, 26, Theme.Accent)
 	create("TextLabel", { Size = UDim2.new(1, -36, 0, 20), Position = UDim2.fromOffset(36, 1), BackgroundTransparency = 1, Text = "Session Already Running", TextColor3 = Theme.Text, FontFace = FONT_BOLD, TextSize = 14, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 6 }, hdr)
-	create("TextLabel", { Size = UDim2.new(1, -36, 0, 14), Position = UDim2.fromOffset(36, 19), BackgroundTransparency = 1, Text = "Ashura.Lib Warning", TextColor3 = Color3.fromRGB(230, 112, 118), FontFace = FONT_REG, TextSize = 10, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 6 }, hdr)
+	create("TextLabel", { Size = UDim2.new(1, -36, 0, 14), Position = UDim2.fromOffset(36, 19), BackgroundTransparency = 1, Text = "Ashura Warning", TextColor3 = Color3.fromRGB(230, 112, 118), FontFace = FONT_REG, TextSize = 10, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 6 }, hdr)
 
 	create("Frame", { Size = UDim2.new(1, -28, 0, 1), Position = UDim2.fromOffset(14, 56), BackgroundColor3 = Theme.Divider, BorderSizePixel = 0, ZIndex = 5 }, card)
-	create("TextLabel", { Size = UDim2.new(1, -28, 0, 42), Position = UDim2.fromOffset(14, 66), BackgroundTransparency = 1, Text = "Are you sure you want to run Ashura.Lib again while an active session is already open? Choose how to proceed:", TextColor3 = Theme.TextMuted, FontFace = FONT_REG, TextSize = 11, LineHeight = 1.25, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, ZIndex = 5 }, card)
+	create("TextLabel", { Size = UDim2.new(1, -28, 0, 42), Position = UDim2.fromOffset(14, 66), BackgroundTransparency = 1, Text = "Are you sure you want to run Ashura again while an active session is already open? Choose how to proceed:", TextColor3 = Theme.TextMuted, FontFace = FONT_REG, TextSize = 11, LineHeight = 1.25, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, ZIndex = 5 }, card)
 
 	local row = create("Frame", { Size = UDim2.new(1, -28, 0, 32), Position = UDim2.fromOffset(14, 124), BackgroundTransparency = 1, ZIndex = 5 }, card)
 	create("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }, row)
@@ -4584,7 +4584,7 @@ end
 -- Theme Config, Intro Customization & Replay, and UI Settings.
 
 local AshuraSettingsStore = {
-	Path = "Ashura.Lib/settings.cfg",
+	Path = "Ashura/settings.cfg",
 	_saveQueued = false,
 }
 do
@@ -4592,7 +4592,7 @@ do
 		pcall(function()
 			local env: any = AshuraEnv
 			if typeof(env.isfolder) == "function" and typeof(env.makefolder) == "function" then
-				if not env.isfolder("Ashura.Lib") then env.makefolder("Ashura.Lib") end
+				if not env.isfolder("Ashura") then env.makefolder("Ashura") end
 			end
 		end)
 	end
@@ -4756,7 +4756,7 @@ local function populateAshuraSettings(SettingsTab: any, Window: any)
 				table.insert(parts, k .. ": " .. infoMap[k])
 			end
 		end
-		local str = (#parts > 0) and table.concat(parts, "   -   ") or "Ashura.Lib"
+		local str = (#parts > 0) and table.concat(parts, "   -   ") or "Ashura"
 		Window.SetTopInfo(showTopBar and #parts > 0, str)
 	end
 	SessionSec:AddToggle({ Text = "Show Top Info Bar", Default = true, Tooltip = "Shows/hides the floating bar above the window with selected session details.", Callback = function(v)
@@ -4791,13 +4791,13 @@ local function populateAshuraSettings(SettingsTab: any, Window: any)
 			local name = cfgInput.Get()
 			if name == "" then name = cfgList.Get() or "default" end
 			local ok, msg = AshuraConfig.Save(name, Window.Flags.Get)
-			if ok then refreshCfgNames() else warn("[Ashura.Lib] Save failed: " .. tostring(msg)) end
+			if ok then refreshCfgNames() else warn("[Ashura] Save failed: " .. tostring(msg)) end
 		end },
 		{ Text = "Load", Callback = function()
 			local name = cfgList.Get() or cfgInput.Get()
 			if name and name ~= "" then
 				local ok, msg = AshuraConfig.Load(name, Window.Flags.Set)
-				if not ok then warn("[Ashura.Lib] Load failed: " .. tostring(msg)) end
+				if not ok then warn("[Ashura] Load failed: " .. tostring(msg)) end
 			end
 		end },
 	})
@@ -5000,7 +5000,7 @@ local function populateAshuraSettings(SettingsTab: any, Window: any)
 			local name = thInput.Get()
 			if name == "" then name = thList.Get() or "default" end
 			local ok, msg = AshuraConfig.SaveTheme(name)
-			if ok then refreshThemeNames() else warn("[Ashura.Lib] Theme save failed: " .. tostring(msg)) end
+			if ok then refreshThemeNames() else warn("[Ashura] Theme save failed: " .. tostring(msg)) end
 		end },
 		{ Text = "Load Theme", Callback = function()
 			local name = thList.Get() or thInput.Get()
@@ -5169,7 +5169,7 @@ local function createAshuraCursor(PlayerGui: Instance)
 	local ringDot = create("Frame", { Size = UDim2.fromOffset(3, 3), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), BackgroundColor3 = Theme.Accent, BorderSizePixel = 0, ZIndex = 1002 }, ringShape)
 	create("UICorner", { CornerRadius = UDim.new(1, 0) }, ringDot)
 
-	local cTag = create("TextLabel", { Size = UDim2.fromOffset(70, 12), Position = UDim2.fromOffset(11, 8), BackgroundTransparency = 1, Text = "Ashura.Lib", TextColor3 = Color3.new(1, 1, 1), TextStrokeColor3 = Color3.new(0, 0, 0), TextStrokeTransparency = 0.2, FontFace = FONT_BOLD, TextSize = 9, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 1000 }, cursorRoot)
+	local cTag = create("TextLabel", { Size = UDim2.fromOffset(70, 12), Position = UDim2.fromOffset(11, 8), BackgroundTransparency = 1, Text = "Ashura", TextColor3 = Color3.new(1, 1, 1), TextStrokeColor3 = Color3.new(0, 0, 0), TextStrokeTransparency = 0.2, FontFace = FONT_BOLD, TextSize = 9, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 1000 }, cursorRoot)
 	local cTagGrad = create("UIGradient", { Color = waveSequence(Theme.Accent, Theme.AccentSoft, Color3.new(1, 1, 1), 1.3), Rotation = 0 }, cTag)
 	onThemeChange(function()
 		cTagGrad.Color = waveSequence(Theme.Accent, Theme.AccentSoft, Color3.new(1, 1, 1), 1.3)
@@ -5355,7 +5355,7 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 		return nil
 	end
 	local opts = options or {}
-	local titleText = opts.Title or "Ashura.Lib"
+	local titleText = opts.Title or "Ashura"
 	local buildText = opts.Build or "v9.0"
 	local curSize = opts.Size or Vector2.new(604, 448)
 	local DOCK_W, DOCK_GAP, FOOTER_H, PAD = 84, 5, 26, 8
@@ -5606,7 +5606,7 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 		Size = UDim2.new(1, -20, 1, 0),
 		Position = UDim2.fromOffset(14, 0),
 		BackgroundTransparency = 1,
-		Text = "Ashura.Lib",
+		Text = "Ashura",
 		TextColor3 = Color3.new(1, 1, 1),
 		FontFace = FONT_REG,
 		TextSize = 11,
@@ -8465,7 +8465,7 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 	end
 
 	local dHome, dPlayers, dKeybinds, dWatermark
-	-- Standalone Keybind List Window (Step 3: matches Ashura.Lib 0px sharp style + image_a0ff23)
+	-- Standalone Keybind List Window (Step 3: matches Ashura 0px sharp style + image_a0ff23)
 	local kbOpen = false
 	local kbWasOpen = false
 	local kbToken = 0
@@ -8639,7 +8639,7 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 		Size = UDim2.new(0, 0, 1, -2),
 		Position = UDim2.fromOffset(30, 2),
 		BackgroundTransparency = 1,
-		Text = "Ashura.Lib",
+		Text = "Ashura",
 		TextColor3 = Theme.Text,
 		FontFace = FONT_BOLD,
 		TextSize = 11,
@@ -8699,7 +8699,7 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 		local btTxt = hasBacktrack and "Yes" or "No"
 		local btHex = hasBacktrack and "#52e08a" or "#f55c5c"
 		wmText.Text = string.format(
-			'<font color="%s">Ashura.Lib</font>  -  %s  -  <font color="%s">%d fps</font>  -  <font color="%s">%d ms</font>  -  Backtrack: <font color="%s">%s</font>',
+			'<font color="%s">Ashura</font>  -  %s  -  <font color="%s">%d fps</font>  -  <font color="%s">%d ms</font>  -  Backtrack: <font color="%s">%s</font>',
 			acHex, dispName, fpsHex, wmFps, msHex, ping, btHex, btTxt
 		)
 		local w = math.max(210, wmText.AbsoluteSize.X + 42)
@@ -9082,6 +9082,6 @@ function Library.CreateWindow(options: { Title: string?, Build: string?, Size: V
 	return Window
 end
 
--- Export Ashura.Lib (load via require(...) or loadstring(game:HttpGet(...))())
-AshuraLog("Ashura.Lib v8.1 loaded", "accent")
+-- Export Ashura (load via require(...) or loadstring(game:HttpGet(...))())
+AshuraLog("Ashura v9.0 loaded", "accent")
 return Library
