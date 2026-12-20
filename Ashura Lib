@@ -4979,11 +4979,6 @@ local function populateAshuraSettings(SettingsTab: any, Window: any)
 	end })
 
 	local AppSec = SettingsTab:AddSection("Menu Appearances", "Right")
-	AppSec:AddToggle({ Flag = "app_blur", Text = "Blurred Background", Default = false, Tooltip = "Blurs the full screen behind the GUI while open.", Callback = function(v)
-		AshuraAppearances.BlurEnabled = v
-		AshuraAppearances.SyncBlur(v)
-		AshuraSettingsStore.ScheduleSave()
-	end })
 	AppSec:AddToggle({ Flag = "app_snow", Text = "Snow Effects", Default = false, Tooltip = "Animated falling snow across the screen behind the GUI.", Callback = function(v)
 		AshuraAppearances.SnowEnabled = v
 		if Window._screenGui then AshuraAppearances.RebuildParticles(Window._screenGui) end
